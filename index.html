@@ -180,7 +180,7 @@ const ACCESS_USERS = {
   <h2>2. Rates principales</h2>
   <p class="hint">Solo se envían los campos que tengan valor. Déjalos vacíos para no cambiarlos.</p>
   <details class="group">
-    <summary>Abrir / cerrar rates principales (21)</summary>
+    <summary>Abrir / cerrar rates principales (13)</summary>
     <div class="inner"><div class="grid" id="grid-main"></div></div>
   </details>
 </div>
@@ -188,8 +188,7 @@ const ACCESS_USERS = {
 <!-- 3. PerLevelStats -->
 <div class="card">
   <h2>3. PerLevelStats</h2>
-  <p class="hint">Cada grupo se abre y se edita igual que los rates de arriba. Solo se envían los que rellenes.</p>
-  <div id="groups"></div>
+  <button type="button" class="btn-secondary" style="width:100%" onclick="togglePremium(true)">🔒 Abrir PerLevelStats</button>
 </div>
 
 <!-- 4. Ajustes extra -->
@@ -246,7 +245,7 @@ const ACCESS_USERS = {
         <button class="btn-secondary" id="ghSave">Guardar en dispositivo</button>
         <button class="btn-danger" id="ghClear">Borrar</button>
       </div>
-      <p class="hint" style="margin-top:12px">Con esto, al crear o quitar un usuario la página edita sola el archivo en GitHub. El token se guarda solo en este celular. Cómo crearlo está en la ayuda (?).</p>
+      <p class="hint" style="margin-top:12px">Con esto, al crear o quitar un usuario la página edita sola el archivo en GitHub. El token se guarda solo en este celular.</p>
     </div>
   </details>
 
@@ -280,6 +279,16 @@ const ACCESS_USERS = {
 
 <div class="footer">by: wzsa aleman</div>
 
+<!-- Aviso premium -->
+<div class="help-overlay" id="premiumOverlay" onclick="if(event.target===this)togglePremium(false)">
+  <div class="help-sheet" role="dialog" aria-modal="true" aria-label="Opción premium" style="text-align:center">
+    <div style="font-size:2.6rem">🔒</div>
+    <h2 style="color:var(--gold);margin:6px 0 10px">Opción premium</h2>
+    <p>Para continuar usted debe tener una cuenta premium para entrar a este apartado. Si desea comprar, escriba al DM de <b>wzsa aleman</b>.</p>
+    <div class="btn-row"><button type="button" class="btn-warn" onclick="togglePremium(false)">Cerrar</button></div>
+  </div>
+</div>
+
 <!-- Ayuda -->
 <button class="help-fab" id="helpBtn" aria-label="Ayuda" onclick="toggleHelp(true)">?</button>
 <div class="help-overlay" id="helpOverlay" onclick="if(event.target===this)toggleHelp(false)">
@@ -310,8 +319,8 @@ const ACCESS_USERS = {
     <ul>
       <li>Cada campo es un multiplicador. <code>1.0</code> es el valor normal, <code>2.0</code> el doble, <code>0.5</code> la mitad.</li>
       <li>Los campos vacíos <b>no se envían</b>: ese ajuste queda como está. El 1.0 gris es solo una guía, no un valor.</li>
-      <li>En los ajustes marcados "menor = más rápido" (respawn, apareamiento, huevos, mimos), un número más bajo acelera el proceso.</li>
-      <li>En PerLevelStats, cada número del 0 al 11 es una estadística (vida, estamina, torpor, oxígeno, comida, agua, temperatura, peso, daño, velocidad, fortaleza y crafteo). Usa <b>Mismo valor a todos</b> para llenar el grupo de una vez, o <b>Vaciar grupo</b> para limpiarlo.</li>
+      <li>En los ajustes marcados "menor = más rápido" (respawn, apareamiento), un número más bajo acelera el proceso.</li>
+      <li>PerLevelStats es solo para usuarios premium.</li>
     </ul>
 
     <h3>4. Ajustes extra</h3>
@@ -320,19 +329,6 @@ const ACCESS_USERS = {
     <h3>5. Vista previa (.ini)</h3>
     <p><b>Generar</b> arma una lista con tus valores en formato <code>Nombre=valor</code>. <b>Copiar</b> la pasa al portapapeles, por si prefieres pegarla a mano en el archivo de configuración. <b>Vaciar todos los campos</b> borra lo que escribiste en la página.</p>
 
-    <h3>Acceso con usuario y contraseña</h3>
-    <p>Al abrir la página te pide usuario y contraseña. Con "Mantener sesión" no tendrás que escribirlos cada vez en este celular. <b>Cerrar sesión</b> (sección 1) vuelve a bloquear la página.</p>
-    <p>Cada persona usa su propio ID de servidor y su propio token de Nitrado, que se guardan solo en su celular.</p>
-    <p><b>Administradores:</b> al final de la página aparece "Administrar usuarios". Escribes el usuario y la contraseña, pulsas <b>Crear acceso</b> y la página lo agrega sola al archivo en GitHub (tarda 1 o 2 minutos en publicarse). Con <b>Quitar</b> borras a alguien de la misma forma.</p>
-    <p><b>Para que se guarde solo</b> necesitas un token de GitHub, una sola vez:</p>
-    <ol>
-      <li>En github.com entra a tu foto, <b>Settings</b>, <b>Developer settings</b>, <b>Personal access tokens</b>, <b>Fine-grained tokens</b> y <b>Generate new token</b>.</li>
-      <li>Ponle un nombre y una fecha de vencimiento. En <b>Repository access</b> elige <b>Only select repositories</b> y marca solo tu repositorio del panel.</li>
-      <li>En <b>Permissions</b>, <b>Repository permissions</b>, pon <b>Contents</b> en <b>Read and write</b>. Genera el token y cópialo.</li>
-      <li>En la sección 7, abre "Conexión con GitHub", pega el token y pulsa <b>Guardar en dispositivo</b>.</li>
-    </ol>
-    <p>Ese token solo da permiso sobre ese repositorio y se queda en tu celular. No lo compartas. Sin token, la página te da la línea para pegarla a mano.</p>
-    <p>Es un candado básico para que nadie entre por casualidad. No es seguridad total, porque la página es pública.</p>
 
     <h3>Si algo falla</h3>
     <ul>
@@ -350,27 +346,27 @@ const ACCESS_USERS = {
 <script>
   // ---------- Definición de campos ----------
   const MAIN_FIELDS = [
+    { key:"CropGrowthSpeedMultiplier", label:"Crecimiento de cultivos (Crop Growth Speed Multiplier)", min:"0.25", max:"5",
+      hint:"Un número más alto acelera el crecimiento de los cultivos. Debe ser un decimal entre 0.25 y 5." },
     { key:"HarvestAmountMultiplier", label:"Farmeo (HarvestAmountMultiplier)" },
     { key:"XPMultiplier", label:"Experiencia (XPMultiplier)" },
-    { key:"TamingSpeedMultiplier", label:"Taming (TamingSpeedMultiplier)" },
     { key:"ResourcesRespawnPeriodMultiplier", label:"Respawn recursos (menor = más rápido)" },
-    { key:"CraftingSpeedMultiplier", label:"Velocidad de crafteo" },
-    { key:"FishingLootQualityMultiplier", label:"Calidad de loot / pesca" },
-    { key:"SupplyCrateLootQualityMultiplier", label:"Calidad de drops (SupplyCrate)" },
     { key:"MatingIntervalMultiplier", label:"Intervalo de apareamiento (menor = más rápido)" },
-    { key:"MatingSpeedMultiplier", label:"Velocidad de apareamiento" },
-    { key:"LayEggIntervalMultiplier", label:"Intervalo de puesta de huevos (menor = más rápido)" },
     { key:"EggHatchSpeedMultiplier", label:"Velocidad de eclosión" },
     { key:"BabyMatureSpeedMultiplier", label:"Maduración de crías" },
     { key:"BabyImprintingSpeedScale", label:"Velocidad de impronta (Imprint)" },
-    { key:"BabyCuddleIntervalMultiplier", label:"Intervalo de mimos (menor = más rápido)" },
-    { key:"BabyFoodConsumptionSpeedMultiplier", label:"Consumo de comida de crías" },
-    { key:"DinoCharacterFoodDrainMultiplier", label:"Consumo de comida de dinos" },
     { key:"DayTimeSpeedScale", label:"Velocidad del día" },
     { key:"NightTimeSpeedScale", label:"Velocidad de la noche" },
     { key:"PerPlatformMaxStructuresMultiplier", label:"Límite de estructuras en plataforma" },
     { key:"OverrideStructurePlatformPrevention", label:"Permitir estructuras en plataforma", type:"bool" },
     { key:"MaxNumberOfPlayersInTribe", label:"Máx. jugadores por tribu", step:"1" }
+  ];
+
+  // Ajustes que no se muestran en la página (el servidor conserva su valor)
+  const HIDDEN_KEYS = [
+    "TamingSpeedMultiplier", "CraftingSkillBonusMultiplier", "FishingLootQualityMultiplier",
+    "SupplyCrateLootQualityMultiplier", "MatingSpeedMultiplier", "LayEggIntervalMultiplier",
+    "BabyCuddleIntervalMultiplier", "BabyFoodConsumptionSpeedMultiplier", "DinoCharacterFoodDrainMultiplier"
   ];
 
   const STAT_NAMES = [
@@ -403,57 +399,23 @@ const ACCESS_USERS = {
       input.type = "number"; input.step = opts.step || "any";
       input.placeholder = opts.placeholder || "1.0";
       input.inputMode = "decimal";
+      if (opts.min) input.min = opts.min;
+      if (opts.max) input.max = opts.max;
     }
     input.id = key;
     input.dataset.key = key;
     div.append(lab, input);
+    if (opts.hint) {
+      const small = document.createElement("small");
+      small.textContent = opts.hint;
+      small.style.color = "var(--muted)";
+      div.appendChild(small);
+    }
     return div;
   }
 
   const gridMain = document.getElementById("grid-main");
   MAIN_FIELDS.forEach(f => gridMain.appendChild(makeField(f.key, f.label, f)));
-
-  const groupsEl = document.getElementById("groups");
-  STAT_GROUPS.forEach(g => {
-    const details = document.createElement("details");
-    details.className = "group";
-    if (g.open) details.open = true;
-    const summary = document.createElement("summary");
-    summary.innerHTML = `<span>${g.title}<span class="count" data-count="${g.prefix}"></span></span>`;
-    const inner = document.createElement("div");
-    inner.className = "inner";
-
-    const actions = document.createElement("div");
-    actions.className = "group-actions";
-    const fill = document.createElement("button");
-    fill.className = "btn-secondary"; fill.textContent = "Mismo valor a todos";
-    fill.onclick = () => {
-      const v = prompt("Valor para los 12 stats de este grupo:");
-      if (v === null || v.trim() === "") return;
-      document.querySelectorAll(`[data-group="${g.prefix}"]`).forEach(i => i.value = v.trim());
-      updateCounts();
-    };
-    const clear = document.createElement("button");
-    clear.className = "btn-secondary"; clear.textContent = "Vaciar grupo";
-    clear.onclick = () => {
-      document.querySelectorAll(`[data-group="${g.prefix}"]`).forEach(i => i.value = "");
-      updateCounts();
-    };
-    actions.append(fill, clear);
-
-    const grid = document.createElement("div");
-    grid.className = "grid";
-    STAT_NAMES.forEach((name, idx) => {
-      const key = `${g.prefix}[${idx}]`;
-      const field = makeField(key, `${idx} · ${name}`);
-      field.querySelector("input").dataset.group = g.prefix;
-      grid.appendChild(field);
-    });
-
-    inner.append(actions, grid);
-    details.append(summary, inner);
-    groupsEl.appendChild(details);
-  });
 
   document.addEventListener("input", updateCounts);
   function updateCounts() {
@@ -528,6 +490,13 @@ const ACCESS_USERS = {
       const c = row.querySelector(".extra-cat").value.trim();
       if (k && v !== "") { config[k] = v; if (c) keyCat[k] = c; }
     });
+    Object.keys(config).forEach(k => { if (/^\s*PerLevelStats/i.test(k)) delete config[k]; });
+    const crop = Number(config.CropGrowthSpeedMultiplier);
+    if ("CropGrowthSpeedMultiplier" in config && !(crop >= 0.25 && crop <= 5)) {
+      delete config.CropGrowthSpeedMultiplier;
+      log("Crecimiento de cultivos debe estar entre 0.25 y 5. No se envió.");
+      alert("Crecimiento de cultivos debe estar entre 0.25 y 5.");
+    }
     return config;
   }
 
@@ -571,10 +540,12 @@ const ACCESS_USERS = {
         summary.push(`[${cat}] (${keys.length}): ` + keys.join(", "));
         keys.forEach(k => {
           const v = obj[k];
+          if (/^PerLevelStats/i.test(k)) return;
           keyCat[k] = cat;
           if (v !== null && typeof v === "object") return;
           if (setValue(k, v)) { loaded++; return; }
           if (/password/i.test(k)) return;
+          if (HIDDEN_KEYS.includes(k)) return;
           addExtra(k, v, cat, true); added++;
         });
       });
@@ -650,7 +621,11 @@ const ACCESS_USERS = {
     document.getElementById("helpOverlay").classList.toggle("open", open);
     document.body.style.overflow = open ? "hidden" : "";
   }
-  document.addEventListener("keydown", e => { if (e.key === "Escape") toggleHelp(false); });
+  function togglePremium(open) {
+    document.getElementById("premiumOverlay").classList.toggle("open", open);
+    document.body.style.overflow = open ? "hidden" : "";
+  }
+  document.addEventListener("keydown", e => { if (e.key === "Escape") { toggleHelp(false); togglePremium(false); } });
 </script>
 
 <script>
@@ -756,7 +731,7 @@ const ACCESS_USERS = {
       boton.disabled = true; errEl.textContent = "Un momento...";
       try { await tarea(); } catch (e) { errEl.textContent = e.message; }
       boton.disabled = false;
-  }
+    }
     document.getElementById("discordBtn").onclick = async function () {
       if (!sb) { errEl.textContent = "No se pudo cargar Discord. Revisa tu internet."; return; }
       try { sessionStorage.setItem("enviar_acceso", "1"); } catch (e) {}
