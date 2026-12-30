@@ -342,4 +342,586 @@ const ACCESS_USERS = {
 <script>
   // ---------- Definición de campos ----------
   const MAIN_FIELDS = [
-    { 
+    { key:"HarvestAmountMultiplier", label:"Farmeo (HarvestAmountMultiplier)" },
+    { key:"XPMultiplier", label:"Experiencia (XPMultiplier)" },
+    { key:"TamingSpeedMultiplier", label:"Taming (TamingSpeedMultiplier)" },
+    { key:"ResourcesRespawnPeriodMultiplier", label:"Respawn recursos (menor = más rápido)" },
+    { key:"CraftingSpeedMultiplier", label:"Velocidad de crafteo" },
+    { key:"FishingLootQualityMultiplier", label:"Calidad de loot / pesca" },
+    { key:"SupplyCrateLootQualityMultiplier", label:"Calidad de drops (SupplyCrate)" },
+    { key:"MatingIntervalMultiplier", label:"Intervalo de apareamiento (menor = más rápido)" },
+    { key:"MatingSpeedMultiplier", label:"Velocidad de apareamiento" },
+    { key:"LayEggIntervalMultiplier", label:"Intervalo de puesta de huevos (menor = más rápido)" },
+    { key:"EggHatchSpeedMultiplier", label:"Velocidad de eclosión" },
+    { key:"BabyMatureSpeedMultiplier", label:"Maduración de crías" },
+    { key:"BabyImprintingSpeedScale", label:"Velocidad de impronta (Imprint)" },
+    { key:"BabyCuddleIntervalMultiplier", label:"Intervalo de mimos (menor = más rápido)" },
+    { key:"BabyFoodConsumptionSpeedMultiplier", label:"Consumo de comida de crías" },
+    { key:"DinoCharacterFoodDrainMultiplier", label:"Consumo de comida de dinos" },
+    { key:"DayTimeSpeedScale", label:"Velocidad del día" },
+    { key:"NightTimeSpeedScale", label:"Velocidad de la noche" },
+    { key:"PerPlatformMaxStructuresMultiplier", label:"Límite de estructuras en plataforma" },
+    { key:"OverrideStructurePlatformPrevention", label:"Permitir estructuras en plataforma", type:"bool" },
+    { key:"MaxNumberOfPlayersInTribe", label:"Máx. jugadores por tribu", step:"1" }
+  ];
+
+  const STAT_NAMES = [
+    "Vida (Health)","Estamina (Stamina)","Torpor (Torpidity)","Oxígeno (Oxygen)",
+    "Comida (Food)","Agua (Water)","Temperatura","Peso (Weight)",
+    "Daño (Melee)","Velocidad (Speed)","Fortaleza (Fortitude)","Crafteo (Crafting)"
+  ];
+
+  const STAT_GROUPS = [
+    { prefix:"PerLevelStatsMultiplier_Player", title:"Jugador · puntos por nivel" },
+    { prefix:"PerLevelStatsMultiplier_DinoTamed", title:"Dino tameado · puntos por nivel" }
+  ];
+
+  // ---------- Construcción de la interfaz ----------
+  function makeField(key, label, opts = {}) {
+    const div = document.createElement("div");
+    div.className = "field";
+    const lab = document.createElement("label");
+    lab.htmlFor = key; lab.textContent = label;
+    let input;
+    if (opts.type === "bool") {
+      input = document.createElement("select");
+      ["", "true", "false"].forEach(v => {
+        const o = document.createElement("option");
+        o.value = v; o.textContent = v === "" ? "Sin cambio" : v;
+        input.appendChild(o);
+      });
+    } else {
+      input = document.createElement("input");
+      input.type = "number"; input.step = opts.step || "any";
+      input.placeholder = opts.placeholder || "1.0";
+      input.inputMode = "decimal";
+    }
+    input.id = key;
+    input.dataset.key = key;
+    div.append(lab, input);
+    return div;
+  }
+
+  const gridMain = document.getElementById("grid-main");
+  MAIN_FIELDS.forEach(f => gridMain.appendChild(makeField(f.key, f.label, f)));
+
+  const groupsEl = document.getElementById("groups");
+  STAT_GROUPS.forEach(g => {
+    const details = document.createElement("details");
+    details.className = "group";
+    if (g.open) details.open = true;
+    const summary = document.createElement("summary");
+    summary.innerHTML = `<span>${g.title}<span class="count" data-count="${g.prefix}"></span></span>`;
+    const inner = document.createElement("div");
+    inner.className = "inner";
+
+    const actions = document.createElement("div");
+    actions.className = "group-actions";
+    const fill = document.createElement("button");
+    fill.className = "btn-secondary"; fill.textContent = "Mismo valor a todos";
+    fill.onclick = () => {
+      const v = prompt("Valor para los 12 stats de este grupo:");
+      if (v === null || v.trim() === "") return;
+      document.querySelectorAll(`[data-group="${g.prefix}"]`).forEach(i => i.value = v.trim());
+      updateCounts();
+    };
+    const clear = document.createElement("button");
+    clear.className = "btn-secondary"; clear.textContent = "Vaciar grupo";
+    clear.onclick = () => {
+      document.querySelectorAll(`[data-group="${g.prefix}"]`).forEach(i => i.value = "");
+      updateCounts();
+    };
+    actions.append(fill, clear);
+
+    const grid = document.createElement("div");
+    grid.className = "grid";
+    STAT_NAMES.forEach((name, idx) => {
+      const key = `${g.prefix}[${idx}]`;
+      const field = makeField(key, `${idx} · ${name}`);
+      field.querySelector("input").dataset.group = g.prefix;
+      grid.appendChild(field);
+    });
+
+    inner.append(actions, grid);
+    details.append(summary, inner);
+    groupsEl.appendChild(details);
+  });
+
+  document.addEventListener("input", updateCounts);
+  function updateCounts() {
+    STAT_GROUPS.forEach(g => {
+      const n = [...document.querySelectorAll(`[data-group="${g.prefix}"]`)].filter(i => i.value.trim() !== "").length;
+      const el = document.querySelector(`[data-count="${g.prefix}"]`);
+      if (el) el.textContent = n ? `· ${n} con valor` : "";
+    });
+  }
+
+  // Ajustes extra (con categoria)
+  function addExtra(k = "", v = "", cat = "config", auto = false) {
+    const row = document.createElement("div");
+    row.className = "grid extra-row";
+    if (auto) row.dataset.auto = "1";
+    row.style.marginBottom = "12px";
+    row.innerHTML = `
+      <div class="field"><label>Nombre del ajuste</label><input type="text" class="extra-key"></div>
+      <div class="field"><label>Valor</label><input type="text" class="extra-val"></div>
+      <div class="field"><label>Categoría</label><input type="text" class="extra-cat"></div>
+      <div class="field"><label>&nbsp;</label><button type="button" class="extra-del">Eliminar</button></div>`;
+    row.querySelector(".extra-del").onclick = () => row.remove();
+    row.querySelector(".extra-key").value = k;
+    row.querySelector(".extra-val").value = v;
+    row.querySelector(".extra-cat").value = cat;
+    document.getElementById("extras").appendChild(row);
+  }
+
+  // ---------- Utilidades ----------
+  const consoleEl = document.getElementById("console");
+  function log(msg, append = false) {
+    const text = typeof msg === "string" ? msg : JSON.stringify(msg, null, 2);
+    consoleEl.textContent = append ? consoleEl.textContent + "\n" + text : text;
+    consoleEl.scrollTop = consoleEl.scrollHeight;
+  }
+
+  window.addEventListener("DOMContentLoaded", () => {
+    document.getElementById("serviceId").value = localStorage.getItem("nitrado_service_id") || "";
+    document.getElementById("apiToken").value = localStorage.getItem("nitrado_api_token") || "";
+  });
+
+  function saveCreds() {
+    localStorage.setItem("nitrado_service_id", document.getElementById("serviceId").value.trim());
+    localStorage.setItem("nitrado_api_token", document.getElementById("apiToken").value.trim());
+    log("ID y token guardados en este dispositivo.");
+  }
+  function clearCreds() {
+    localStorage.removeItem("nitrado_service_id");
+    localStorage.removeItem("nitrado_api_token");
+    document.getElementById("serviceId").value = "";
+    document.getElementById("apiToken").value = "";
+    log("Credenciales borradas del dispositivo.");
+      }function getCreds() {
+    const id = document.getElementById("serviceId").value.trim();
+    const token = document.getElementById("apiToken").value.trim();
+    if (!id || !token) { log("Falta el ID del servidor o el token de Nitrado."); return null; }
+    return { id, token };
+  }
+
+  const keyCat = {}; // categoria de cada ajuste, segun lo que devuelve Nitrado
+
+  function collectConfig() {
+    const config = {};
+    document.querySelectorAll("[data-key]").forEach(i => {
+      const v = i.value.trim();
+      if (v !== "") config[i.dataset.key] = v;
+    });
+    document.querySelectorAll("#extras .extra-row").forEach(row => {
+      const k = row.querySelector(".extra-key").value.trim();
+      const v = row.querySelector(".extra-val").value.trim();
+      const c = row.querySelector(".extra-cat").value.trim();
+      if (k && v !== "") { config[k] = v; if (c) keyCat[k] = c; }
+    });
+    return config;
+  }
+
+  function setValue(key, val) {
+    const el = document.getElementById(key);
+    if (!el) return false;
+    el.value = el.tagName === "SELECT" ? String(val).toLowerCase() : val;
+    return true;
+  }
+
+  // ---------- API Nitrado ----------
+  async function api(path, method, creds, body) {
+    const res = await fetch(`https://api.nitrado.net/services/${creds.id}${path}`, {
+      method,
+      headers: {
+        "Authorization": `Bearer ${creds.token}`,
+        "Accept": "application/json",
+        ...(body ? { "Content-Type": "application/json" } : {})
+      },
+      body: body ? JSON.stringify(body) : undefined
+    });
+    const raw = await res.text();
+    let data; try { data = JSON.parse(raw); } catch { data = raw; }
+    return { ok: res.ok, status: res.status, data };
+  }
+
+  async function loadSettings() {
+    const creds = getCreds(); if (!creds) return;
+    log("Consultando settings actuales en Nitrado...");
+    try {
+      const r = await api("/gameservers", "GET", creds);
+      if (!r.ok) { log(`HTTP ${r.status}:\n` + (typeof r.data === "string" ? r.data : JSON.stringify(r.data, null, 2))); return; }
+      const settings = r.data?.data?.gameserver?.settings || {};
+      document.querySelectorAll('#extras .extra-row[data-auto="1"]').forEach(n => n.remove());
+
+      let loaded = 0, added = 0;
+      const summary = [];
+      Object.entries(settings).forEach(([cat, obj]) => {
+        if (!obj || typeof obj !== "object") return;
+        const keys = Object.keys(obj);
+        summary.push(`[${cat}] (${keys.length}): ` + keys.join(", "));
+        keys.forEach(k => {
+          const v = obj[k];
+          keyCat[k] = cat;
+          if (v !== null && typeof v === "object") return;
+          if (setValue(k, v)) { loaded++; return; }
+          if (/password/i.test(k)) return;
+          addExtra(k, v, cat, true); added++;
+        });
+      });
+      updateCounts();
+      log(`Listo. ${loaded} campos de la página rellenados y ${added} ajustes más agregados en la sección 4.\n\nCategorías y ajustes de tu servidor:\n` + summary.join("\n\n"));
+    } catch (err) {
+      log(`Error de conexión:\n${err.message}`);
+    }
+  }
+
+  async function saveSettings() {
+    const creds = getCreds(); if (!creds) return;
+    const config = collectConfig();
+    const entries = Object.entries(config);
+    if (!entries.length) { log("No escribiste ningún valor para enviar."); return; }
+
+    const btn = document.getElementById("btnApply");
+    btn.disabled = true;
+    log(`Enviando ${entries.length} ajustes (uno por uno)...`);
+    let ok = 0; const fails = [];
+    try {
+      for (const [key, value] of entries) {
+        const category = keyCat[key] || "config";
+        const r = await api("/gameservers/settings", "POST", creds, { category, key, value: String(value) });
+        if (r.ok) { ok++; log(`✔ [${category}] ${key} = ${value}`, true); }
+        else { fails.push(key); log(`✘ [${category}] ${key} (HTTP ${r.status}): ${typeof r.data === "string" ? r.data : (r.data?.message || JSON.stringify(r.data))}`, true); }
+      }
+      log(`\nTerminado: ${ok} aplicados, ${fails.length} con error.` + (ok ? "\nReinicia el servidor para que tomen efecto." : ""), true);
+    } catch (err) {
+      log(`\nError al enviar:\n${err.message}`, true);
+    } finally { btn.disabled = false; }
+  }
+
+  async function restartServer() {
+    const creds = getCreds(); if (!creds) return;
+    if (!confirm("¿Reiniciar el servidor ahora?")) return;
+    log("Reiniciando servidor...");
+    try {
+      const r = await api("/gameservers/restart", "POST", creds, { message: "Reinicio para aplicar rates", restart_message: "Reinicio para aplicar rates" });
+      log(r.ok ? r.data : `HTTP ${r.status}:\n` + (typeof r.data === "string" ? r.data : JSON.stringify(r.data, null, 2)));
+    } catch (err) { log(`Error de conexión (posible CORS):\n${err.message}`); }
+  }
+
+  // ---------- Vista previa y utilidades ----------
+  function generatePreview() {
+    const lines = Object.entries(collectConfig()).map(([k, v]) => `${k}=${v}`);
+    document.getElementById("preview").value = lines.join("\n") || "(sin valores)";
+  }
+  async function copyPreview() {
+    generatePreview();
+    const t = document.getElementById("preview");
+    try { await navigator.clipboard.writeText(t.value); log("Copiado al portapapeles."); }
+    catch { t.select(); document.execCommand("copy"); log("Copiado."); }
+  }
+  function clearAllFields() {
+    if (!confirm("¿Vaciar todos los campos?")) return;
+    document.querySelectorAll("[data-key]").forEach(i => i.value = "");
+    document.getElementById("extras").innerHTML = "";
+    updateCounts();
+  }
+
+  // Contador de ajustes extra
+  const extrasEl = document.getElementById("extras");
+  function updateExtraCount() {
+    const n = extrasEl.querySelectorAll(".extra-row").length;
+    document.getElementById("extraCount").textContent = n ? `(${n})` : "";
+  }
+  new MutationObserver(updateExtraCount).observe(extrasEl, { childList: true });
+  updateExtraCount();
+
+  // ---------- Ayuda ----------
+  function toggleHelp(open) {
+    document.getElementById("helpOverlay").classList.toggle("open", open);
+    document.body.style.overflow = open ? "hidden" : "";
+  }
+  document.addEventListener("keydown", e => { if (e.key === "Escape") toggleHelp(false); });
+</script>
+  
+<script>
+  // ---------- Candado de acceso (basico, del lado del navegador) ----------
+  (function () {
+    const SALT = "ark-panel-v1", ROUNDS = 3000, KEY = "ark_access_v2";
+
+    function sha256(ascii) {
+      var i, j;
+      function rr(v, a) { return (v >>> a) | (v << (32 - a)); }
+      var maxWord = Math.pow(2, 32), result = "", words = [], bitLen = ascii.length * 8;
+      var hash = sha256.h = sha256.h || [], k = sha256.k = sha256.k || [], pc = k.length, comp = {};
+      for (var c = 2; pc < 64; c++) {
+        if (!comp[c]) {
+          for (i = 0; i < 313; i += c) comp[i] = c;
+          hash[pc] = (Math.pow(c, .5) * maxWord) | 0;
+          k[pc++] = (Math.pow(c, 1 / 3) * maxWord) | 0;
+        }
+      }
+      ascii += "\x80";
+      while (ascii.length % 64 - 56) ascii += "\x00";
+      for (i = 0; i < ascii.length; i++) { j = ascii.charCodeAt(i); words[i >> 2] |= j << ((3 - i) % 4) * 8; }
+      words[words.length] = (bitLen / maxWord) | 0;
+      words[words.length] = bitLen;
+      for (j = 0; j < words.length;) {
+        var w = words.slice(j, j += 16), old = hash;
+        hash = hash.slice(0, 8);
+        for (i = 0; i < 64; i++) {
+          var w15 = w[i - 15], w2 = w[i - 2], a = hash[0], e = hash[4];
+          var t1 = hash[7] + (rr(e, 6) ^ rr(e, 11) ^ rr(e, 25)) + ((e & hash[5]) ^ (~e & hash[6])) + k[i]
+            + (w[i] = (i < 16) ? w[i] : (w[i - 16] + (rr(w15, 7) ^ rr(w15, 18) ^ (w15 >>> 3)) + w[i - 7] + (rr(w2, 17) ^ rr(w2, 19) ^ (w2 >>> 10))) | 0);
+          var t2 = (rr(a, 2) ^ rr(a, 13) ^ rr(a, 22)) + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+          hash = [(t1 + t2) | 0].concat(hash);
+          hash[4] = (hash[4] + t1) | 0;
+        }
+        for (i = 0; i < 8; i++) hash[i] = (hash[i] + old[i]) | 0;
+      }
+      for (i = 0; i < 8; i++) for (j = 3; j + 1; j--) { var b = (hash[i] >> (j * 8)) & 255; result += (b < 16 ? 0 : "") + b.toString(16); }
+      return result;
+    }
+    const sha = s => sha256(unescape(encodeURIComponent(s)));
+    function makeHash(user, pass) {
+      let h = sha(SALT + "|" + user.trim().toLowerCase() + "|" + pass);
+      for (let i = 0; i < ROUNDS; i++) h = sha(h + SALT + pass);
+      return h;
+    }
+    window.__makeHash = makeHash;
+
+    const lock = document.getElementById("lock"), app = document.getElementById("app");
+    const errEl = document.getElementById("lockErr"), btn = document.getElementById("lockBtn");
+    const userEl = document.getElementById("lockUser"), passEl = document.getElementById("lockPass");
+    let fails = 0;
+
+    let currentUser = "";
+
+    function findUser(name) {
+      const n = (name || "").trim().toLowerCase();
+      return Object.prototype.hasOwnProperty.call(ACCESS_USERS, n) ? ACCESS_USERS[n] : null;
+    }
+
+    function setupAdmin(name, entry) {
+      currentUser = name;
+      document.getElementById("logoutBtn").textContent = "Cerrar sesión (" + name + ")";
+      if (!entry.admin) return;
+      document.getElementById("adminCard").style.display = "";
+      renderUsers();
+    }
+
+    function unlock(name, entry) {
+      lock.classList.add("gone");
+      app.classList.remove("locked-hide");
+      setupAdmin(name, entry);
+    }
+
+    function store(remember, name, hash) {
+      try { (remember ? localStorage : sessionStorage).setItem(KEY, JSON.stringify({ u: name, h: hash })); } catch (e) {}
+    }
+    window.logout = function () {
+      try { localStorage.removeItem(KEY); sessionStorage.removeItem(KEY); } catch (e) {}
+      location.reload();
+    };
+
+    function saved() {
+      try {
+        const raw = localStorage.getItem(KEY) || sessionStorage.getItem(KEY);
+        if (!raw) return null;
+        const s = JSON.parse(raw), entry = findUser(s.u);
+        return entry && entry.h === s.h ? { name: s.u, entry } : null;
+      } catch (e) { return null; }
+    }
+    const prev = saved();
+    if (prev) unlock(prev.name, prev.entry);
+    else {
+      document.getElementById("lockShow").onclick = function () {
+        const show = passEl.type === "password";
+        passEl.type = show ? "text" : "password";
+        this.textContent = show ? "Ocultar" : "Ver";
+      };
+
+      function tryLogin() {
+        let until = 0;
+        try { until = +localStorage.getItem(KEY + "_until") || 0; } catch (e) {}
+        if (Date.now() < until) {
+          errEl.textContent = "Demasiados intentos. Espera " + Math.ceil((until - Date.now()) / 1000) + " s.";
+          return;
+        }
+        btn.disabled = true; errEl.textContent = "Verificando...";
+        setTimeout(function () {
+          const name = userEl.value.trim().toLowerCase();
+          const entry = findUser(name);
+          const hash = makeHash(name, passEl.value);
+          btn.disabled = false;
+          if (entry && entry.h === hash) {
+            store(document.getElementById("lockRemember").checked, name, hash);
+            passEl.value = ""; errEl.textContent = "";
+            unlock(name, entry);
+          } else {
+            fails++;
+            errEl.textContent = "Usuario o contraseña incorrectos.";
+            if (fails >= 5) {
+              fails = 0;
+              try { localStorage.setItem(KEY + "_until", String(Date.now() + 30000)); } catch (e) {}
+              errEl.textContent = "Demasiados intentos. Espera 30 s.";
+            }
+          }
+        }, 30);
+      }
+      btn.onclick = tryLogin;
+      [userEl, passEl].forEach(el => el.addEventListener("keydown", e => { if (e.key === "Enter") tryLogin(); }));
+    }
+
+    // ---- Administrar usuarios ----
+    function $(id) { return document.getElementById(id); }
+    function msg(t) { $("adminMsg").textContent = t; }
+
+    function renderUsers() {
+      const box = $("userList");
+      box.innerHTML = "";
+      Object.keys(ACCESS_USERS).forEach(function (name) {
+        const row = document.createElement("div");
+        row.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)";
+        const label = document.createElement("span");
+        label.textContent = name + (ACCESS_USERS[name].admin ? " (admin)" : "") + (name === currentUser ? " · tú" : "");
+        row.appendChild(label);
+        if (name !== currentUser) {
+          const del = document.createElement("button");
+          del.className = "btn-danger";
+          del.style.cssText = "flex:none;min-width:0;padding:8px 14px;font-size:.82rem";
+          del.textContent = "Quitar";
+          del.onclick = function () { removeUser(name); };
+          row.appendChild(del);
+        }
+        box.appendChild(row);
+      });
+    }
+
+    function b64enc(s) {
+      const bytes = new TextEncoder().encode(s);
+      let bin = "";
+      for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+      return btoa(bin);
+    }
+    function b64dec(b) {
+      const bin = atob(b.replace(/\s/g, ""));
+      return new TextDecoder().decode(Uint8Array.from(bin, function (c) { return c.charCodeAt(0); }));
+    }
+
+    // Reescribe la lista ACCESS_USERS dentro del texto del archivo
+    function editUsers(text, mutate) {
+      const m = text.match(/const ACCESS_USERS = \{\n([\s\S]*?)\n\};/);
+      if (!m) throw new Error("No encontré la lista ACCESS_USERS en el archivo.");
+      const map = {};
+      m[1].split("\n").forEach(function (raw) {
+        const line = raw.trim();
+        if (!line) return;
+        const mm = line.match(/^"([a-z0-9._-]+)"\s*:\s*(\{.*\}),?$/);
+        if (!mm) throw new Error("Línea no reconocida en ACCESS_USERS: " + line.slice(0, 40));
+        map[mm[1]] = JSON.parse(mm[2]);
+      });
+      mutate(map);
+      const names = Object.keys(map);
+      if (!names.some(function (n) { return map[n].admin; })) throw new Error("Debe quedar al menos un administrador.");
+      const body = names.map(function (n) { return '  "' + n + '": ' + JSON.stringify(map[n]) + ","; }).join("\n");
+      return { text: text.replace(m[0], function () { return "const ACCESS_USERS = {\n" + body + "\n};"; }), map: map };
+    }
+
+    // Lee index.html de GitHub, aplica el cambio y lo vuelve a guardar
+    async function ghCommit(mutate, message) {
+      const repo = $("ghRepo").value.trim(), token = $("ghToken").value.trim();
+      if (!/^[\w.-]+\/[\w.-]+$/.test(repo) || !token) throw new Error("NO_GH");
+      const url = "https://api.github.com/repos/" + repo + "/contents/index.html";
+      const headers = { "Authorization": "Bearer " + token, "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" };
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const g = await fetch(url, { headers: headers, cache: "no-store" });
+        if (!g.ok) throw new Error("GitHub respondió " + g.status + " al leer el archivo." + ((g.status === 401 || g.status === 404) ? " Revisa el token y el repositorio." : ""));
+        const file = await g.json();
+        const res = editUsers(b64dec(file.content), mutate);
+        const p = await fetch(url, {
+          method: "PUT",
+          headers: Object.assign({ "Content-Type": "application/json" }, headers),
+          body: JSON.stringify({ message: message, content: b64enc(res.text), sha: file.sha })
+        });
+        if (p.ok) return res.map;
+        if (p.status !== 409 && p.status !== 422) {
+          throw new Error("GitHub respondió " + p.status + " al guardar." + ((p.status === 403 || p.status === 404) ? " El token necesita el permiso Contents: Read and write sobre este repositorio." : ""));
+        }
+      }
+      throw new Error("El archivo cambió mientras se guardaba. Intenta otra vez.");
+    }
+
+    function syncUsers(map) {
+      Object.keys(ACCESS_USERS).forEach(function (k) { delete ACCESS_USERS[k]; });
+      Object.assign(ACCESS_USERS, map);
+      renderUsers();
+    }
+
+    async function removeUser(name) {
+      if (!confirm("¿Quitar el acceso de «" + name + "»?")) return;
+      try {
+        msg("Guardando en GitHub...");
+        syncUsers(await ghCommit(function (m) { delete m[name]; }, "Quitar usuario " + name));
+        msg("Listo: «" + name + "» ya no tiene acceso. GitHub tarda 1 a 2 minutos en publicar el cambio.");
+      } catch (e) {
+        msg(e.message === "NO_GH"
+          ? "Para quitar usuarios automáticamente conecta GitHub (arriba). También puedes borrar su línea a mano en ACCESS_USERS."
+          : "No se pudo guardar: " + e.message);
+      }
+    }// Conexion con GitHub (se recuerda solo en este dispositivo)
+    const GH_KEY = "ark_gh_v1";
+    (function () {
+      let cfg = {};
+      try { cfg = JSON.parse(localStorage.getItem(GH_KEY) || "{}"); } catch (e) {}
+      const h = location.hostname, p = location.pathname.split("/")[1];
+      const def = h.endsWith(".github.io") ? h.split(".")[0] + "/" + (p || h) : "";
+      $("ghRepo").value = cfg.repo || def;
+      $("ghToken").value = cfg.token || "";
+    })();
+    $("ghSave").onclick = function () {
+      try { localStorage.setItem(GH_KEY, JSON.stringify({ repo: $("ghRepo").value.trim(), token: $("ghToken").value.trim() })); msg("Conexión guardada en este dispositivo."); }
+      catch (e) { msg("No se pudo guardar en este dispositivo."); }
+    };
+    $("ghClear").onclick = function () {
+      try { localStorage.removeItem(GH_KEY); } catch (e) {}
+      $("ghToken").value = ""; msg("Token borrado de este dispositivo.");
+    };
+
+    $("genPass").onclick = function () {
+      const chars = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      const arr = new Uint32Array(12);
+      (window.crypto || window.msCrypto).getRandomValues(arr);
+      $("newPass").value = Array.from(arr, function (n) { return chars[n % chars.length]; }).join("");
+    };
+
+    $("genLine").onclick = async function () {
+      const u = $("newUser").value.trim().toLowerCase(), pw = $("newPass").value;
+      if (!/^[a-z0-9._-]{3,20}$/.test(u)) { msg("Usuario inválido: usa de 3 a 20 letras, números, punto, guion o guion bajo."); return; }
+      if (pw.length < 8) { msg("La contraseña debe tener al menos 8 caracteres."); return; }
+      msg("Calculando...");
+      await new Promise(function (r) { setTimeout(r, 30); });
+      const entry = { h: makeHash(u, pw) };
+      if ($("newAdmin").checked) entry.admin = true;
+      $("userLine").value = '  "' + u + '": ' + JSON.stringify(entry) + ",";
+      const existed = Object.prototype.hasOwnProperty.call(ACCESS_USERS, u);
+      try {
+        msg("Guardando en GitHub...");
+        syncUsers(await ghCommit(function (m) { m[u] = entry; }, (existed ? "Actualizar usuario " : "Agregar usuario ") + u));
+        msg("Listo: «" + u + "» " + (existed ? "actualizado" : "agregado") + ". GitHub tarda 1 a 2 minutos en publicar el cambio.\nPásale el usuario y la contraseña por un medio privado."
+          + (u === currentUser ? "\nCambiaste tu propia contraseña: la próxima vez entra con la nueva." : ""));
+      } catch (e) {
+        msg(e.message === "NO_GH"
+          ? "Sin conexión con GitHub, así que no se guardó solo. Abre «Línea para pegar a mano» y pégala en ACCESS_USERS."
+          : "No se pudo guardar: " + e.message + "\nPuedes pegar la línea a mano (abajo).");
+      }
+    };
+
+    $("copyLine").onclick = async function () {
+      const t = $("userLine");
+      try { await navigator.clipboard.writeText(t.value); } catch (e) { t.select(); document.execCommand("copy"); }
+    };
+  })();
+</script>
+</body>
+</html>
