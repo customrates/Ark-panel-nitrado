@@ -16,24 +16,15 @@
     background:linear-gradient(145deg,#080d0c 0%,#101a16 55%,#090e0d 100%);
     color:var(--text); line-height:1.4;
   }
-  .topbar {
-    display:flex; justify-content:center; align-items:center; margin-bottom:6px;
-  }
-  .by-top {
-    color:#e4bd79; font-size:.82rem; font-weight:800; letter-spacing:.12em; text-transform:lowercase;
-  }
-  h1 {
-    color:#f1d6a4; font-size:1.4rem; letter-spacing:.05em; text-transform:uppercase;
-    margin:0 0 4px; text-align:center;
-  }
+  .topbar { display:flex; justify-content:center; align-items:center; margin-bottom:6px; }
+  .by-top { color:#e4bd79; font-size:.82rem; font-weight:800; letter-spacing:.12em; text-transform:lowercase; }
+  h1 { color:#f1d6a4; font-size:1.4rem; letter-spacing:.05em; text-transform:uppercase; margin:0 0 4px; text-align:center; }
   .subtitle { text-align:center; color:var(--muted); font-size:.82rem; margin-bottom:14px; }
   .card {
     background:var(--card); border:1px solid #435744; border-left:3px solid #c18a3b;
     border-radius:13px; padding:14px; margin-bottom:12px;
   }
-  .card h2 {
-    font-size:1rem; margin:0 0 10px; color:#e8c58b; border-bottom:1px solid var(--border); padding-bottom:6px;
-  }
+  .card h2 { font-size:1rem; margin:0 0 10px; color:#e8c58b; border-bottom:1px solid var(--border); padding-bottom:6px; }
   .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
   @media (max-width:480px){ .grid { grid-template-columns:1fr; } }
   .field { display:flex; flex-direction:column; gap:4px; }
@@ -79,14 +70,10 @@
 </head>
 <body>
 
-<div class="topbar">
-  <div class="by-top">by: wzsa aleman</div>
-</div>
-
+<div class="topbar"><div class="by-top">by: wzsa aleman</div></div>
 <h1>ARK Mobile · Nitrado Panel</h1>
 <div class="subtitle">SURVIVAL CONFIGURATION · Rates y PerLevelStats</div>
 
-<!-- 1. Conexión Nitrado -->
 <div class="card">
   <h2>1. Conexión a Nitrado</h2>
   <div class="grid">
@@ -106,7 +93,6 @@
   </div>
 </div>
 
-<!-- 2. Rates principales (colapsable con + y -) -->
 <div class="card">
   <h2>2. Rates principales</h2>
   <p class="hint">Solo se envían los campos que tengan valor. Déjalos vacíos para no cambiarlos.</p>
@@ -144,11 +130,9 @@
   </details>
 </div>
 
-<!-- 3. PerLevelStats -->
 <div class="card">
   <h2>3. PerLevelStats</h2>
   <p class="hint">Cada grupo se abre y se edita igual que los rates de arriba.</p>
-
   <details class="group">
     <summary><span>Jugador · puntos por nivel</span></summary>
     <div class="group-body"><div class="grid">
@@ -166,7 +150,6 @@
       <div class="field"><label>11 · Crafteo (Crafting)</label><input id="PerLevelStatsMultiplier_Player[11]" data-key="PerLevelStatsMultiplier_Player[11]" type="number" step="any" placeholder="1.0"></div>
     </div></div>
   </details>
-
   <details class="group">
     <summary><span>Dino tameado · puntos por nivel</span></summary>
     <div class="group-body"><div class="grid">
@@ -186,16 +169,12 @@
   </details>
 </div>
 
-<!-- 4. Ajustes extra -->
 <div class="card">
   <h2>4. Ajustes extra</h2>
   <div id="extras"></div>
-  <div class="btn-row">
-    <button class="btn-secondary" type="button" id="btnAddExtra">+ Agregar ajuste</button>
-  </div>
+  <div class="btn-row"><button class="btn-secondary" type="button" id="btnAddExtra">+ Agregar ajuste</button></div>
 </div>
 
-<!-- 5. Vista previa -->
 <div class="card">
   <h2>5. Vista previa (formato .ini)</h2>
   <textarea id="preview" readonly placeholder="Pulsa 'Generar'"></textarea>
@@ -206,7 +185,6 @@
   </div>
 </div>
 
-<!-- 6. Consola -->
 <div class="card">
   <h2>6. Respuesta de la API / Consola</h2>
   <div id="console">Listo.</div>
@@ -233,28 +211,61 @@
   }
 
   function addExtra(k, v, cat, auto){
-    var row = document.createElement("div"); row.className = "grid extra-row"; if(auto) row.setAttribute("data-auto","1"); row.style.marginBottom = "10px";
+    var row = document.createElement("div");
+    row.className = "grid extra-row";
+    if(auto) row.setAttribute("data-auto","1");
+    row.style.marginBottom = "10px";
     row.innerHTML = '<div class="field"><label>Nombre</label><input type="text" class="extra-key"></div><div class="field"><label>Valor</label><input type="text" class="extra-val"></div><div class="field"><label>Categoría</label><input type="text" class="extra-cat"></div>';
-    row.querySelector(".extra-key").value = k || ""; row.querySelector(".extra-val").value = v || ""; row.querySelector(".extra-cat").value = cat || "config";
+    row.querySelector(".extra-key").value = k || "";
+    row.querySelector(".extra-val").value = v || "";
+    row.querySelector(".extra-cat").value = cat || "config";
     byId("extras").appendChild(row);
   }
 
   function isPerLevelKey(k){ return /^PerLevelStatsMultiplier_(Player|DinoTamed)\[\d+\]$/.test(k); }
-  function collectPerLevelStats(){ var s = {}; document.querySelectorAll("[data-key]").forEach(function(i){ var v = i.value.trim(); if(v !== "" && isPerLevelKey(i.getAttribute("data-key"))) s[i.getAttribute("data-key")] = v; }); return s; }
+  function collectPerLevelStats(){
+    var s = {};
+    document.querySelectorAll("[data-key]").forEach(function(i){
+      var v = i.value.trim();
+      if(v !== "" && isPerLevelKey(i.getAttribute("data-key"))) s[i.getAttribute("data-key")] = v;
+    });
+    return s;
+  }
   function collectConfig(){
     var c = {};
-    document.querySelectorAll("[data-key]").forEach(function(i){ var v = i.value.trim(); if(v !== "" && !isPerLevelKey(i.getAttribute("data-key"))) c[i.getAttribute("data-key")] = v; });
-    document.querySelectorAll("#extras .extra-row").forEach(function(r){ var k = r.querySelector(".extra-key").value.trim(), v = r.querySelector(".extra-val").value.trim(), cat = r.querySelector(".extra-cat").value.trim(); if(k && v !== ""){ c[k] = v; if(cat) keyCat[k] = cat; } });
+    document.querySelectorAll("[data-key]").forEach(function(i){
+      var v = i.value.trim();
+      if(v !== "" && !isPerLevelKey(i.getAttribute("data-key"))) c[i.getAttribute("data-key")] = v;
+    });
+    document.querySelectorAll("#extras .extra-row").forEach(function(r){
+      var k = r.querySelector(".extra-key").value.trim();
+      var v = r.querySelector(".extra-val").value.trim();
+      var cat = r.querySelector(".extra-cat").value.trim();
+      if(k && v !== ""){ c[k] = v; if(cat) keyCat[k] = cat; }
+    });
     return c;
   }
-  function getCreds(){ var id = byId("serviceId").value.trim(), token = byId("apiToken").value.trim(); if(!id || !token){ log("Falta ID o Token."); return null; } return { id:id, token:token }; }
+  function getCreds(){
+    var id = byId("serviceId").value.trim();
+    var token = byId("apiToken").value.trim();
+    if(!id || !token){ log("Falta ID o Token."); return null; }
+    return { id:id, token:token };
+  }
 
   async function api(path, method, creds, body){
     var headers = { "Authorization":"Bearer " + creds.token, "Accept":"application/json" };
     if(body) headers["Content-Type"] = "application/json";
-    var res = await fetch("https://api.nitrado.net/services/" + creds.id + path, { method:method, headers:headers, body: body ? JSON.stringify(body) : undefined });
-    var raw = await res.text(), data; try{ data = JSON.parse(raw); }catch(e){ data = raw; }
+    var res = await fetch("https://api.nitrado.net/services/" + creds.id + path, {
+      method:method, headers:headers, body: body ? JSON.stringify(body) : undefined
+    });
+    var raw = await res.text(), data;
+    try{ data = JSON.parse(raw); }catch(e){ data = raw; }
     return { ok:res.ok, status:res.status, data:data };
   }
 
-  byId("btnSaveCreds").onclick = function(){ sSet("nitrado_service_id", byId("serviceId").value.trim()); sSet("nitrado_api_token", byId("ap
+  byId("btnSaveCreds").onclick = function(){
+    sSet("nitrado_service_id", byId("serviceId").value.trim());
+    sSet("nitrado_api_token", byId("apiToken").value.trim());
+    log("Guardado en dispositivo.");
+  };
+  byId("bt
