@@ -10,7 +10,6 @@
 // seccion "Administrar usuarios" y pega aqui la linea que genera. Para quitar uno, borra su linea.
 const ACCESS_USERS = {
   "aleman": {"h":"66bf35f5d6e9366cb749a28c9bb4a32c3fb58fd72667a7c53e52ed52960d69e9","admin":true},
-  "francis": {"h":"f9fd0badd1e2be005cac1b59344e5e792fba4b9629dd81828ced03362bf173a7"},
 };
 </script>
 <style>
@@ -108,6 +107,12 @@ const ACCESS_USERS = {
   .lock-card .check input { width:auto; accent-color:var(--gold); }
   .lock-card .err { color:#f08a7e; font-size:.88rem; min-height:1.2em; margin-top:12px; }
 </style>
+<script>
+  // Conexión con Supabase (datos públicos)
+  window.SUPABASE_URL = "https://aacjdusplqsnboqmfefy.supabase.co";
+  window.SUPABASE_KEY = "sb_publishable_cViQshFqnVWXJN_p1uxu3Q_c3iV4JgA";
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 </head>
 <body>
 <!-- Acceso -->
@@ -126,10 +131,12 @@ const ACCESS_USERS = {
         <button type="button" class="show-btn" id="lockShow">Ver</button>
       </div>
     </div>
-    <label class="check"><input type="checkbox" id="lockRemember" checked /> Mantener sesión en este dispositivo</label>
+    <label class="check" hidden style="display:none"><input type="checkbox" id="lockRemember" checked /> Mantener sesión en este dispositivo</label>
     <div class="err" id="lockErr"></div>
     <div class="btn-row" style="margin-top:6px">
       <button class="btn-warn" id="lockBtn">Entrar</button>
+      <button type="button" id="sendBtn" hidden>Enviarme mi acceso</button>
+      <button type="button" id="discordBtn" style="background:#5865F2;color:#fff">Entrar con Discord</button>
     </div>
   </div>
 </div>
@@ -499,7 +506,8 @@ const ACCESS_USERS = {
     document.getElementById("serviceId").value = "";
     document.getElementById("apiToken").value = "";
     log("Credenciales borradas del dispositivo.");
-      }function getCreds() {
+  }
+  function getCreds() {
     const id = document.getElementById("serviceId").value.trim();
     const token = document.getElementById("apiToken").value.trim();
     if (!id || !token) { log("Falta el ID del servidor o el token de Nitrado."); return null; }
@@ -644,7 +652,7 @@ const ACCESS_USERS = {
   }
   document.addEventListener("keydown", e => { if (e.key === "Escape") toggleHelp(false); });
 </script>
-  
+
 <script>
   // ---------- Candado de acceso (basico, del lado del navegador) ----------
   (function () {
@@ -733,46 +741,57 @@ const ACCESS_USERS = {
         return entry && entry.h === s.h ? { name: s.u, entry } : null;
       } catch (e) { return null; }
     }
-    const prev = saved();
-    if (prev) unlock(prev.name, prev.entry);
-    else {
-      document.getElementById("lockShow").onclick = function () {
-        const show = passEl.type === "password";
-        passEl.type = show ? "text" : "password";
-        this.textContent = show ? "Ocultar" : "Ver";
-      };
-
-      function tryLogin() {
-        let until = 0;
-        try { until = +localStorage.getItem(KEY + "_until") || 0; } catch (e) {}
-        if (Date.now() < until) {
-          errEl.textContent = "Demasiados intentos. Espera " + Math.ceil((until - Date.now()) / 1000) + " s.";
-          return;
-        }
-        btn.disabled = true; errEl.textContent = "Verificando...";
-        setTimeout(function () {
-          const name = userEl.value.trim().toLowerCase();
-          const entry = findUser(name);
-          const hash = makeHash(name, passEl.value);
-          btn.disabled = false;
-          if (entry && entry.h === hash) {
-            store(document.getElementById("lockRemember").checked, name, hash);
-            passEl.value = ""; errEl.textContent = "";
-            unlock(name, entry);
-          } else {
-            fails++;
-            errEl.textContent = "Usuario o contraseña incorrectos.";
-            if (fails >= 5) {
-              fails = 0;
-              try { localStorage.setItem(KEY + "_until", String(Date.now() + 30000)); } catch (e) {}
-              errEl.textContent = "Demasiados intentos. Espera 30 s.";
-            }
-          }
-        }, 30);
-      }
-      btn.onclick = tryLogin;
-      [userEl, passEl].forEach(el => el.addEventListener("keydown", e => { if (e.key === "Enter") tryLogin(); }));
+    // ---- Acceso: Discord + usuario y contraseña (función "acceso" de Supabase) ----
+    const sb = window.supabase ? window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_KEY) : null;
+    const sendBtn = document.getElementById("sendBtn");
+    async function acceso(body) {
+      if (!sb) throw new Error("No se pudo cargar Discord. Revisa tu internet.");
+      const r = await sb.functions.invoke("acceso", { body: body });
+      if (!r.error) return r.data;
+      let detalle = null;
+      try { detalle = await r.error.context.json(); } catch (e) {}
+      throw new Error((detalle && (detalle.error || detalle.message)) || r.error.message);
     }
+    async function conBoton(boton, tarea) {
+      boton.disabled = true; errEl.textContent = "Un momento...";
+      try { await tarea(); } catch (e) { errEl.textContent = e.message; }
+      boton.disabled = false;
+    }
+    document.getElementById("discordBtn").onclick = async function () {
+      if (!sb) { errEl.textContent = "No se pudo cargar Discord. Revisa tu internet."; return; }
+      const r = await sb.auth.signInWithOAuth({ provider: "discord", options: { redirectTo: location.origin + location.pathname } });
+      if (r.error) errEl.textContent = "Error: " + r.error.message;
+    };
+    sendBtn.onclick = function () {
+      conBoton(sendBtn, async function () {
+        await acceso({ accion: "enviar" });
+        errEl.textContent = "Listo. Revisa tus mensajes privados de Discord.";
+      });
+    };
+    function tryLogin() {
+      conBoton(btn, async function () {
+        const name = userEl.value.trim().toLowerCase();
+        await acceso({ accion: "entrar", usuario: name, clave: passEl.value.trim() });
+        passEl.value = ""; errEl.textContent = "";
+        unlock(name, { admin: false });
+      });
+    }
+    btn.onclick = tryLogin;
+    [userEl, passEl].forEach(el => el.addEventListener("keydown", e => { if (e.key === "Enter") tryLogin(); }));
+    document.getElementById("lockShow").onclick = function () {
+      const show = passEl.type === "password";
+      passEl.type = show ? "text" : "password";
+      this.textContent = show ? "Ocultar" : "Ver";
+    };
+    if (sb) sb.auth.getSession().then(function (r) {
+      if (!r.data.session) return;
+      sendBtn.hidden = false;
+      document.getElementById("discordBtn").hidden = true;
+    });
+    window.logout = async function () {
+      if (sb) await sb.auth.signOut();
+      location.reload();
+    };
 
     // ---- Administrar usuarios ----
     function $(id) { return document.getElementById(id); }
@@ -870,7 +889,9 @@ const ACCESS_USERS = {
           ? "Para quitar usuarios automáticamente conecta GitHub (arriba). También puedes borrar su línea a mano en ACCESS_USERS."
           : "No se pudo guardar: " + e.message);
       }
-    }// Conexion con GitHub (se recuerda solo en este dispositivo)
+    }
+
+    // Conexion con GitHub (se recuerda solo en este dispositivo)
     const GH_KEY = "ark_gh_v1";
     (function () {
       let cfg = {};
