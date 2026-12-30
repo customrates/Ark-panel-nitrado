@@ -756,15 +756,17 @@ const ACCESS_USERS = {
       boton.disabled = true; errEl.textContent = "Un momento...";
       try { await tarea(); } catch (e) { errEl.textContent = e.message; }
       boton.disabled = false;
-    }
+  }
     document.getElementById("discordBtn").onclick = async function () {
       if (!sb) { errEl.textContent = "No se pudo cargar Discord. Revisa tu internet."; return; }
-      const r = await sb.auth.signInWithOAuth({ provider: "discord", options: { redirectTo: location.origin + location.pathname } });
+      try { sessionStorage.setItem("enviar_acceso", "1"); } catch (e) {}
+      const r = await sb.auth.signInWithOAuth({ provider: "discord", options: { redirectTo: location.origin + location.pathname, scopes: "identify guilds.join" } });
       if (r.error) errEl.textContent = "Error: " + r.error.message;
     };
     sendBtn.onclick = function () {
       conBoton(sendBtn, async function () {
-        await acceso({ accion: "enviar" });
+        const ses = await sb.auth.getSession();
+        await acceso({ accion: "enviar", discord_token: ses.data.session && ses.data.session.provider_token });
         errEl.textContent = "Listo. Revisa tus mensajes privados de Discord.";
       });
     };
@@ -787,6 +789,13 @@ const ACCESS_USERS = {
       if (!r.data.session) return;
       sendBtn.hidden = false;
       document.getElementById("discordBtn").hidden = true;
+      // Recien llegado de Discord: enviar el acceso automaticamente (una sola vez)
+      let pendiente = false;
+      try {
+        pendiente = sessionStorage.getItem("enviar_acceso") === "1";
+        sessionStorage.removeItem("enviar_acceso");
+      } catch (e) {}
+      if (pendiente) sendBtn.onclick();
     });
     window.logout = async function () {
       if (sb) await sb.auth.signOut();
