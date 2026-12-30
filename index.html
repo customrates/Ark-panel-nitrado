@@ -4,268 +4,342 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>ARK Mobile · Nitrado Panel</title>
+<script>
+// ===== USUARIOS CON ACCESO =====
+// Cada linea es un usuario. Para agregar uno: entra como administrador, usa la
+// seccion "Administrar usuarios" y pega aqui la linea que genera. Para quitar uno, borra su linea.
+const ACCESS_USERS = {
+  "aleman": {"h":"66bf35f5d6e9366cb749a28c9bb4a32c3fb58fd72667a7c53e52ed52960d69e9","admin":true},
+};
+</script>
 <style>
   :root {
-    --bg:#090e0d; --card:rgba(18,27,24,.96); --card-2:#0d1713; --border:#3b4c40;
-    --text:#edf2e8; --muted:#a6b4a5; --accent:#c18a3b; --success:#4b9564;
-    --danger:#a94b42; --warn:#d5a344;
+    --bg:#0a100e; --card:#111a16; --card-2:#0d1512; --border:#26362f;
+    --text:#e8ece6; --muted:#9db0a4; --gold:#e2b865; --gold-d:#b98336;
+    --green:#5f9a68; --green-d:#3d7549; --danger:#a5483e;
   }
   * { box-sizing:border-box; }
-  body {
-    margin:0; padding:14px; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
-    background:linear-gradient(145deg,#080d0c 0%,#101a16 55%,#090e0d 100%);
-    color:var(--text); line-height:1.4;
-  }
-  .topbar { display:flex; justify-content:center; align-items:center; margin-bottom:6px; }
-  .by-top { color:#e4bd79; font-size:.82rem; font-weight:800; letter-spacing:.12em; text-transform:lowercase; }
-  h1 { color:#f1d6a4; font-size:1.4rem; letter-spacing:.05em; text-transform:uppercase; margin:0 0 4px; text-align:center; }
-  .subtitle { text-align:center; color:var(--muted); font-size:.82rem; margin-bottom:14px; }
-  .card {
-    background:var(--card); border:1px solid #435744; border-left:3px solid #c18a3b;
-    border-radius:13px; padding:14px; margin-bottom:12px;
-  }
-  .card h2 { font-size:1rem; margin:0 0 10px; color:#e8c58b; border-bottom:1px solid var(--border); padding-bottom:6px; }
-  .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  body { margin:0; padding:16px 14px 40px; font-family:"Roboto",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+         background:radial-gradient(circle at 50% -10%, #17261f 0%, var(--bg) 55%) fixed; color:var(--text); line-height:1.45; }
+  .byline { text-align:center; color:var(--gold); font-weight:700; letter-spacing:.18em; font-size:.85rem; margin-top:8px; }
+  h1 { font-size:1.9rem; margin:10px 0 8px; text-align:center; color:var(--gold); text-transform:uppercase;
+       letter-spacing:.06em; line-height:1.15; font-weight:800; }
+  .subtitle { text-align:center; color:var(--text); font-size:.92rem; margin-bottom:20px; letter-spacing:.04em; }
+  .card { background:var(--card); border:1px solid var(--border); border-left:4px solid var(--gold-d);
+          border-radius:26px 20px 20px 26px; padding:18px 16px 20px; margin-bottom:16px;
+          box-shadow:0 6px 20px rgba(0,0,0,.35); }
+  .card h2 { font-size:1.25rem; margin:0 0 14px; color:var(--gold); border-bottom:1px solid var(--border);
+             padding-bottom:12px; font-weight:700; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
   @media (max-width:480px){ .grid { grid-template-columns:1fr; } }
-  .field { display:flex; flex-direction:column; gap:4px; }
+  .field { display:flex; flex-direction:column; gap:5px; }
   label { font-size:.82rem; color:var(--muted); }
-  input, select, textarea {
-    width:100%; padding:10px; background:var(--card-2); border:1px solid var(--border);
-    border-radius:8px; color:var(--text); font-size:.92rem;
-  }
-  textarea { min-height:130px; font-family:ui-monospace,Menlo,monospace; font-size:.78rem; }
-  .btn-row { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
-  button {
-    flex:1; min-width:120px; padding:10px 12px; border:1px solid rgba(239,199,130,.24);
-    border-radius:8px; font-weight:600; font-size:.88rem; cursor:pointer; color:#fff;
-    background:linear-gradient(180deg,#b98743,#8b602d);
-  }
-  .btn-success { background:linear-gradient(180deg,#568b5d,#376b49); }
-  .btn-danger { background:linear-gradient(180deg,#a95649,#79372f); }
-  .btn-secondary { background:linear-gradient(180deg,#46564a,#303d34); }
-  .btn-warn { background:linear-gradient(180deg,#dfb45e,#b17d35); color:#17130b; }
-  .hint { font-size:.78rem; color:var(--muted); margin:0 0 10px; }
-  details.group { border:1px solid var(--border); border-radius:10px; margin-bottom:10px; background:#14201a; }
-  details.group > summary {
-    padding:11px 12px; font-weight:600; font-size:.92rem; cursor:pointer; list-style:none;
-    display:flex; justify-content:space-between; align-items:center; color:#e6d2ad;
-  }
+  input[type=text], input[type=password], input[type=number], select {
+    width:100%; padding:13px 14px; background:var(--card-2); border:1px solid var(--border);
+    border-radius:16px; color:var(--text); font-size:1rem; }
+  input::placeholder { color:#6d7f74; }
+  input:focus, select:focus { outline:none; border-color:var(--gold); }
+  .btn-row { display:flex; flex-wrap:wrap; gap:12px; margin-top:14px; }
+  button { flex:1; min-width:130px; padding:14px 12px; border:1px solid rgba(255,255,255,.12); border-radius:16px;
+           font-weight:700; font-size:.95rem; cursor:pointer; color:#fff;
+           background:linear-gradient(180deg,#d0a04e,#8c6128); }
+  button:active { opacity:.85; transform:translateY(1px); }
+  button:disabled { opacity:.5; }
+  .btn-success { background:linear-gradient(180deg,var(--green),var(--green-d)); }
+  .btn-danger { background:linear-gradient(180deg,#b0534a,#7a2f28); }
+  .btn-secondary { background:linear-gradient(180deg,#44564d,#2f3f38); }
+  .btn-warn { background:linear-gradient(180deg,#e6bd68,#bb8639); color:#1b1408; }
+  .note { font-size:.8rem; color:var(--gold); margin-top:12px; }
+  .hint { font-size:1rem; color:var(--muted); margin:0 0 14px; }
+
+  details.group { border:1px solid var(--border); border-radius:22px; margin-bottom:14px; background:var(--card-2); }
+  details.group > summary { padding:18px 20px; font-weight:700; font-size:1.05rem; cursor:pointer; list-style:none;
+                            display:flex; justify-content:space-between; align-items:center; color:var(--text); }
   details.group > summary::-webkit-details-marker { display:none; }
-  details.group > summary::after { content:"+"; color:#a8bd9e; font-size:1.25rem; font-weight:700; }
+  details.group > summary::after { content:"+"; color:#8fc19a; font-size:1.7rem; font-weight:700; line-height:1; }
   details.group[open] > summary::after { content:"–"; }
-  .group-body { padding:0 12px 12px; }
-  #console {
-    background:#070d0a; border:1px solid var(--border); border-radius:8px; padding:10px;
-    font-family:ui-monospace,Menlo,monospace; font-size:.78rem; color:#cbd5e1;
-    white-space:pre-wrap; word-break:break-word; max-height:280px; overflow-y:auto;
-  }
-  .ark-footer {
-    margin:18px 2px 8px; padding:14px 12px; text-align:center;
-    border-top:1px solid var(--border); color:#9eae9e; font-size:.76rem;
-  }
-  .ark-footer .credit-name {
-    display:block; color:#e4bd79; font-size:.92rem; font-weight:800; letter-spacing:.12em; margin:4px 0;
-  }
+  details.group[open] > summary { color:var(--gold); }
+  details.group .inner { padding:0 16px 16px; }
+  details.group .count { font-weight:400; color:var(--muted); font-size:.8rem; margin-left:8px; }
+  .group-actions { display:flex; gap:10px; margin-bottom:12px; }
+  .group-actions button { min-width:0; padding:10px 12px; font-size:.82rem; }
+
+  #console { background:#070c0a; border:1px solid var(--border); border-radius:16px; padding:14px;
+             font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.8rem; color:#cfe0d4;
+             white-space:pre-wrap; word-break:break-word; max-height:320px; overflow-y:auto; }
+  textarea { width:100%; min-height:150px; background:#070c0a; color:#cfe0d4; border:1px solid var(--border);
+             border-radius:16px; padding:14px; font-family:ui-monospace,Menlo,monospace; font-size:.8rem; }
+
+  .help-fab { position:fixed; right:16px; bottom:max(18px, env(safe-area-inset-bottom)); z-index:50;
+              width:54px; height:54px; min-width:0; flex:none; padding:0; border-radius:50%;
+              font-size:1.7rem; font-weight:800; color:#1b1408;
+              background:linear-gradient(180deg,#e6bd68,#bb8639); box-shadow:0 6px 18px rgba(0,0,0,.55); }
+  .help-overlay { position:fixed; inset:0; z-index:60; background:rgba(0,0,0,.7); display:none;
+                  align-items:flex-end; justify-content:center; }
+  .help-overlay.open { display:flex; }
+  .help-sheet { width:100%; max-width:640px; max-height:88vh; overflow-y:auto; background:var(--card);
+                border:1px solid var(--border); border-top:4px solid var(--gold-d); border-radius:26px 26px 0 0;
+                padding:18px 18px 28px; }
+  .help-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+  .help-head h2 { margin:0; border:0; padding:0; font-size:1.3rem; color:var(--gold); }
+  .help-close { min-width:0; flex:none; width:40px; height:40px; padding:0; border-radius:50%; font-size:1.3rem;
+                background:linear-gradient(180deg,#44564d,#2f3f38); }
+  .help-sheet h3 { color:var(--gold); font-size:1rem; margin:18px 0 6px; }
+  .help-sheet p, .help-sheet li { color:var(--text); font-size:.93rem; margin:4px 0; }
+  .help-sheet ul, .help-sheet ol { padding-left:20px; margin:6px 0; }
+  .help-sheet .warn { background:var(--card-2); border:1px solid var(--border); border-left:4px solid var(--gold-d);
+                      border-radius:14px; padding:10px 12px; margin-top:14px; color:var(--muted); font-size:.88rem; }
+  .help-sheet code { background:var(--card-2); padding:1px 6px; border-radius:6px; font-size:.85em; color:var(--gold); }
+
+  .footer { text-align:center; color:var(--gold); font-weight:700; letter-spacing:.18em; font-size:.85rem; margin:26px 0 70px; }
+  .extra-row { border:1px solid var(--border); border-radius:16px; padding:12px; background:var(--card); }
+  .extra-del { min-width:0; padding:10px 12px; font-size:.85rem; background:linear-gradient(180deg,#b0534a,#7a2f28); }
+
+  #app.locked-hide { display:none; }
+  #lock { min-height:100vh; display:flex; align-items:center; justify-content:center; padding:20px 4px; }
+  #lock.gone { display:none; }
+  .lock-card { width:100%; max-width:420px; }
+  .lock-card .pass-wrap { position:relative; }
+  .lock-card .pass-wrap input { padding-right:84px; }
+  .lock-card .show-btn { position:absolute; right:6px; top:50%; transform:translateY(-50%); min-width:0; flex:none;
+                         padding:8px 12px; font-size:.8rem; background:linear-gradient(180deg,#44564d,#2f3f38); }
+  .lock-card .check { display:flex; gap:8px; align-items:center; margin-top:14px; font-size:.88rem; color:var(--muted); }
+  .lock-card .check input { width:auto; accent-color:var(--gold); }
+  .lock-card .err { color:#f08a7e; font-size:.88rem; min-height:1.2em; margin-top:12px; }
 </style>
 </head>
 <body>
-
-<div class="topbar"><div class="by-top">by: wzsa aleman</div></div>
-<h1>ARK Mobile · Nitrado Panel</h1>
-<div class="subtitle">SURVIVAL CONFIGURATION · Rates y PerLevelStats</div>
-
-<div class="card">
-  <h2>1. Conexión a Nitrado</h2>
-  <div class="grid">
-    <div class="field"><label for="serviceId">ID del servidor</label><input id="serviceId" type="text" inputmode="numeric" placeholder="Ej: 20131270" /></div>
-    <div class="field"><label for="apiToken">Token de Nitrado (Bearer)</label><input id="apiToken" type="password" placeholder="Pega tu token aquí" /></div>
-  </div>
-  <div class="btn-row">
-    <button class="btn-secondary" type="button" id="btnSaveCreds">Guardar en dispositivo</button>
-    <button class="btn-danger" type="button" id="btnClearCreds">Borrar datos</button>
-  </div>
-  <div class="btn-row">
-    <button type="button" id="btnLoadSettings">Cargar settings actuales</button>
-    <button id="btnApply" class="btn-success" type="button">Guardar y aplicar</button>
-  </div>
-  <div class="btn-row">
-    <button class="btn-warn" type="button" id="btnRestart">Reiniciar servidor</button>
+<!-- Acceso -->
+<div id="lock">
+  <div class="card lock-card">
+    <div class="byline" style="margin:0 0 6px">by: wzsa aleman</div>
+    <h2 style="text-align:center">Acceso al panel</h2>
+    <div class="field">
+      <label for="lockUser">Usuario</label>
+      <input id="lockUser" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" />
+    </div>
+    <div class="field" style="margin-top:12px">
+      <label for="lockPass">Contraseña</label>
+      <div class="pass-wrap">
+        <input id="lockPass" type="password" autocomplete="current-password" />
+        <button type="button" class="show-btn" id="lockShow">Ver</button>
+      </div>
+    </div>
+    <label class="check"><input type="checkbox" id="lockRemember" checked /> Mantener sesión en este dispositivo</label>
+    <div class="err" id="lockErr"></div>
+    <div class="btn-row" style="margin-top:6px">
+      <button class="btn-warn" id="lockBtn">Entrar</button>
+    </div>
   </div>
 </div>
 
+<div id="app" class="locked-hide">
+
+<div class="byline">by: wzsa aleman</div>
+<h1>ARK Mobile · Nitrado Panel</h1>
+<div class="subtitle">SURVIVAL CONFIGURATION · Rates y PerLevelStats</div>
+
+<!-- 1. Conexión -->
+<div class="card">
+  <h2>1. Conexión a Nitrado</h2>
+  <div class="grid">
+    <div class="field">
+      <label for="serviceId">ID del servidor</label>
+      <input id="serviceId" type="text" inputmode="numeric" placeholder="Ej: 12345678" />
+    </div>
+    <div class="field">
+      <label for="apiToken">Token de Nitrado (Bearer)</label>
+      <input id="apiToken" type="password" placeholder="Pega tu token aquí" />
+    </div>
+  </div>
+  <div class="btn-row">
+    <button class="btn-secondary" onclick="saveCreds()">Guardar en dispositivo</button>
+    <button class="btn-danger" onclick="clearCreds()">Borrar datos</button>
+  </div>
+  <div class="btn-row">
+    <button onclick="loadSettings()">Cargar settings actuales</button>
+    <button id="btnApply" class="btn-success" onclick="saveSettings()">Guardar y aplicar</button>
+  </div>
+  <div class="btn-row">
+    <button class="btn-warn" onclick="restartServer()">Reiniciar servidor</button>
+    <button class="btn-secondary" id="logoutBtn" onclick="logout()">Cerrar sesión</button>
+  </div>
+  <div class="note">* Los cambios se aplican al reiniciar. Si ves "Failed to fetch", puede ser CORS o token inválido (mira la consola abajo).</div>
+</div>
+
+<!-- 2. Rates principales -->
 <div class="card">
   <h2>2. Rates principales</h2>
   <p class="hint">Solo se envían los campos que tengan valor. Déjalos vacíos para no cambiarlos.</p>
   <details class="group">
-    <summary><span>Abrir / cerrar rates principales (21)</span></summary>
-    <div class="group-body">
-      <div class="grid">
-        <div class="field"><label for="HarvestAmountMultiplier">Farmeo (HarvestAmountMultiplier)</label><input id="HarvestAmountMultiplier" data-key="HarvestAmountMultiplier" type="number" step="any" inputmode="decimal" placeholder="1.0"></div>
-        <div class="field"><label for="XPMultiplier">Experiencia (XPMultiplier)</label><input id="XPMultiplier" data-key="XPMultiplier" type="number" step="any" inputmode="decimal" placeholder="1.0"></div>
-        <div class="field"><label for="TamingSpeedMultiplier">Taming (TamingSpeedMultiplier)</label><input id="TamingSpeedMultiplier" data-key="TamingSpeedMultiplier" type="number" step="any" inputmode="decimal" placeholder="1.0"></div>
-        <div class="field"><label for="ResourcesRespawnPeriodMultiplier">Respawn recursos (menor = más rápido)</label><input id="ResourcesRespawnPeriodMultiplier" data-key="ResourcesRespawnPeriodMultiplier" type="number" step="any" inputmode="decimal" placeholder="1.0"></div>
-        <div class="field"><label for="CraftingSpeedMultiplier">Velocidad de crafteo</label><input id="CraftingSpeedMultiplier" data-key="CraftingSpeedMultiplier" type="number" step="any" inputmode="decimal" placeholder="1.0"></div>
-        <div class="field"><label for="FishingLootQualityMultiplier">Calidad de loot / pesca</label><input id="FishingLootQualityMultiplier" data-key="FishingLootQualityMultiplier" type="number" step="any" inputmode="decimal" placeholder="1.0"></div>
-        <div class="field"><label for="SupplyCrateLootQualityMultiplier">Calidad de drops (SupplyCrate)</label><input id="SupplyCrateLootQualityMultiplier" data-key="SupplyCrateLootQualityMultiplier" type="number" step="any" inputmode="decimal" placeholder="1.0"></div>
-        <div class="field"><label for="MatingIntervalMultiplier">Intervalo de apareamiento (menor = más rápido)</label><input id="MatingIntervalMultiplier" data-key="MatingIntervalMultiplier" type="number" step="any" inputmode="decimal" placeholder="1.0"></div>
-        <div class="field"><label for="MatingSpeedMultiplier">Velocidad de apareamiento</label><input id="MatingSpeedMultiplier" data-key="MatingSpeedMultiplier" type="number" step="any" inputmode="decimal" placeholder="1.0"></div>
-        <div class="field"><label for="LayEggIntervalMultiplier">Intervalo de puesta de huevos (menor = más rápido)</label><input id="LayEggIntervalMultiplier" data-key="LayEggIntervalMultiplier" type="number" step="any" inputmode="decimal" placeholder="1.0"></div>
-        <div class="field"><label for="EggHatchSpeedMultiplier">Velocidad de eclosión</label><input id="EggHatchSpeedMultiplier" data-key="EggHatchSpeedMultiplier" type="number" step="any" inputmode="decimal" placeholder="1.0"></div>
-        <div class="field"><label for="BabyMatureSpeedMultiplier">Maduración de crías</label><input id="BabyMatureSpeedMultiplier" data-key="BabyMatureSpeedMultiplier" type="number" step="any" inputmode="decimal" placeholder="1.0"></div>
-        <div class="field"><label for="BabyImprintingSpeedScale">Velocidad de impronta (Imprint)</label><input id="BabyImprintingSpeedScale" data-key="BabyImprintingSpeedScale" type="number" step="any" inputmode="decimal" placeholder="1.0"></div>
-        <div class="field"><label for="BabyCuddleIntervalMultiplier">Intervalo de mimos (menor = más rápido)</label><input id="BabyCuddleIntervalMultiplier" data-key="BabyCuddleIntervalMultiplier" type="number" step="any" inputmode="decimal" placeholder="1.0"></div>
-        <div class="field"><label for="BabyFoodConsumptionSpeedMultiplier">Consumo de comida de crías</label><input id="BabyFoodConsumptionSpeedMultiplier" data-key="BabyFoodConsumptionSpeedMultiplier" type="number" step="any" inputmode="decimal" placeholder="1.0"></div>
-        <div class="field"><label for="DinoCharacterFoodDrainMultiplier">Consumo de comida de dinos</label><input id="DinoCharacterFoodDrainMultiplier" data-key="DinoCharacterFoodDrainMultiplier" type="number" step="any" inputmode="decimal" placeholder="1.0"></div>
-        <div class="field"><label for="DayTimeSpeedScale">Velocidad del día</label><input id="DayTimeSpeedScale" data-key="DayTimeSpeedScale" type="number" step="any" inputmode="decimal" placeholder="1.0"></div>
-        <div class="field"><label for="NightTimeSpeedScale">Velocidad de la noche</label><input id="NightTimeSpeedScale" data-key="NightTimeSpeedScale" type="number" step="any" inputmode="decimal" placeholder="1.0"></div>
-        <div class="field"><label for="PerPlatformMaxStructuresMultiplier">Límite de estructuras en plataforma</label><input id="PerPlatformMaxStructuresMultiplier" data-key="PerPlatformMaxStructuresMultiplier" type="number" step="any" inputmode="decimal" placeholder="1.0"></div>
-        <div class="field"><label for="OverrideStructurePlatformPrevention">Permitir estructuras en plataforma</label>
-          <select id="OverrideStructurePlatformPrevention" data-key="OverrideStructurePlatformPrevention">
-            <option value="">Sin cambio</option><option value="true">true</option><option value="false">false</option>
-          </select>
-        </div>
-        <div class="field"><label for="MaxNumberOfPlayersInTribe">Máx. jugadores por tribu</label><input id="MaxNumberOfPlayersInTribe" data-key="MaxNumberOfPlayersInTribe" type="number" step="1" inputmode="numeric" placeholder="1.0"></div>
+    <summary>Abrir / cerrar rates principales (21)</summary>
+    <div class="inner"><div class="grid" id="grid-main"></div></div>
+  </details>
+</div>
+
+<!-- 3. PerLevelStats -->
+<div class="card">
+  <h2>3. PerLevelStats</h2>
+  <p class="hint">Cada grupo se abre y se edita igual que los rates de arriba. Solo se envían los que rellenes.</p>
+  <div id="groups"></div>
+</div>
+
+<!-- 4. Ajustes extra -->
+<div class="card">
+  <h2>4. Ajustes extra</h2>
+  <p class="hint">Al pulsar Cargar settings actuales, aquí aparecen los demás ajustes de tu servidor. También puedes agregar uno a mano.</p>
+  <details class="group">
+    <summary>Abrir / cerrar ajustes extra <span class="count" id="extraCount"></span></summary>
+    <div class="inner">
+      <div id="extras"></div>
+      <div class="btn-row">
+        <button class="btn-secondary" onclick="addExtra()">+ Agregar ajuste</button>
       </div>
     </div>
   </details>
 </div>
 
-<div class="card">
-  <h2>3. PerLevelStats</h2>
-  <p class="hint">Cada grupo se abre y se edita igual que los rates de arriba.</p>
-  <details class="group">
-    <summary><span>Jugador · puntos por nivel</span></summary>
-    <div class="group-body"><div class="grid">
-      <div class="field"><label>0 · Vida (Health)</label><input id="PerLevelStatsMultiplier_Player[0]" data-key="PerLevelStatsMultiplier_Player[0]" type="number" step="any" placeholder="1.0"></div>
-      <div class="field"><label>1 · Estamina (Stamina)</label><input id="PerLevelStatsMultiplier_Player[1]" data-key="PerLevelStatsMultiplier_Player[1]" type="number" step="any" placeholder="1.0"></div>
-      <div class="field"><label>2 · Torpor (Torpidity)</label><input id="PerLevelStatsMultiplier_Player[2]" data-key="PerLevelStatsMultiplier_Player[2]" type="number" step="any" placeholder="1.0"></div>
-      <div class="field"><label>3 · Oxígeno (Oxygen)</label><input id="PerLevelStatsMultiplier_Player[3]" data-key="PerLevelStatsMultiplier_Player[3]" type="number" step="any" placeholder="1.0"></div>
-      <div class="field"><label>4 · Comida (Food)</label><input id="PerLevelStatsMultiplier_Player[4]" data-key="PerLevelStatsMultiplier_Player[4]" type="number" step="any" placeholder="1.0"></div>
-      <div class="field"><label>5 · Agua (Water)</label><input id="PerLevelStatsMultiplier_Player[5]" data-key="PerLevelStatsMultiplier_Player[5]" type="number" step="any" placeholder="1.0"></div>
-      <div class="field"><label>6 · Temperatura</label><input id="PerLevelStatsMultiplier_Player[6]" data-key="PerLevelStatsMultiplier_Player[6]" type="number" step="any" placeholder="1.0"></div>
-      <div class="field"><label>7 · Peso (Weight)</label><input id="PerLevelStatsMultiplier_Player[7]" data-key="PerLevelStatsMultiplier_Player[7]" type="number" step="any" placeholder="1.0"></div>
-      <div class="field"><label>8 · Daño (Melee)</label><input id="PerLevelStatsMultiplier_Player[8]" data-key="PerLevelStatsMultiplier_Player[8]" type="number" step="any" placeholder="1.0"></div>
-      <div class="field"><label>9 · Velocidad (Speed)</label><input id="PerLevelStatsMultiplier_Player[9]" data-key="PerLevelStatsMultiplier_Player[9]" type="number" step="any" placeholder="1.0"></div>
-      <div class="field"><label>10 · Fortaleza (Fortitude)</label><input id="PerLevelStatsMultiplier_Player[10]" data-key="PerLevelStatsMultiplier_Player[10]" type="number" step="any" placeholder="1.0"></div>
-      <div class="field"><label>11 · Crafteo (Crafting)</label><input id="PerLevelStatsMultiplier_Player[11]" data-key="PerLevelStatsMultiplier_Player[11]" type="number" step="any" placeholder="1.0"></div>
-    </div></div>
-  </details>
-  <details class="group">
-    <summary><span>Dino tameado · puntos por nivel</span></summary>
-    <div class="group-body"><div class="grid">
-      <div class="field"><label>0 · Vida (Health)</label><input id="PerLevelStatsMultiplier_DinoTamed[0]" data-key="PerLevelStatsMultiplier_DinoTamed[0]" type="number" step="any" placeholder="1.0"></div>
-      <div class="field"><label>1 · Estamina (Stamina)</label><input id="PerLevelStatsMultiplier_DinoTamed[1]" data-key="PerLevelStatsMultiplier_DinoTamed[1]" type="number" step="any" placeholder="1.0"></div>
-      <div class="field"><label>2 · Torpor (Torpidity)</label><input id="PerLevelStatsMultiplier_DinoTamed[2]" data-key="PerLevelStatsMultiplier_DinoTamed[2]" type="number" step="any" placeholder="1.0"></div>
-      <div class="field"><label>3 · Oxígeno (Oxygen)</label><input id="PerLevelStatsMultiplier_DinoTamed[3]" data-key="PerLevelStatsMultiplier_DinoTamed[3]" type="number" step="any" placeholder="1.0"></div>
-      <div class="field"><label>4 · Comida (Food)</label><input id="PerLevelStatsMultiplier_DinoTamed[4]" data-key="PerLevelStatsMultiplier_DinoTamed[4]" type="number" step="any" placeholder="1.0"></div>
-      <div class="field"><label>5 · Agua (Water)</label><input id="PerLevelStatsMultiplier_DinoTamed[5]" data-key="PerLevelStatsMultiplier_DinoTamed[5]" type="number" step="any" placeholder="1.0"></div>
-      <div class="field"><label>6 · Temperatura</label><input id="PerLevelStatsMultiplier_DinoTamed[6]" data-key="PerLevelStatsMultiplier_DinoTamed[6]" type="number" step="any" placeholder="1.0"></div>
-      <div class="field"><label>7 · Peso (Weight)</label><input id="PerLevelStatsMultiplier_DinoTamed[7]" data-key="PerLevelStatsMultiplier_DinoTamed[7]" type="number" step="any" placeholder="1.0"></div>
-      <div class="field"><label>8 · Daño (Melee)</label><input id="PerLevelStatsMultiplier_DinoTamed[8]" data-key="PerLevelStatsMultiplier_DinoTamed[8]" type="number" step="any" placeholder="1.0"></div>
-      <div class="field"><label>9 · Velocidad (Speed)</label><input id="PerLevelStatsMultiplier_DinoTamed[9]" data-key="PerLevelStatsMultiplier_DinoTamed[9]" type="number" step="any" placeholder="1.0"></div>
-      <div class="field"><label>10 · Fortaleza (Fortitude)</label><input id="PerLevelStatsMultiplier_DinoTamed[10]" data-key="PerLevelStatsMultiplier_DinoTamed[10]" type="number" step="any" placeholder="1.0"></div>
-      <div class="field"><label>11 · Crafteo (Crafting)</label><input id="PerLevelStatsMultiplier_DinoTamed[11]" data-key="PerLevelStatsMultiplier_DinoTamed[11]" type="number" step="any" placeholder="1.0"></div>
-    </div></div>
-  </details>
-</div>
-
-<div class="card">
-  <h2>4. Ajustes extra</h2>
-  <div id="extras"></div>
-  <div class="btn-row"><button class="btn-secondary" type="button" id="btnAddExtra">+ Agregar ajuste</button></div>
-</div>
-
+<!-- 5. Vista previa -->
 <div class="card">
   <h2>5. Vista previa (formato .ini)</h2>
+  <p class="hint">Útil para copiar a MacroDroid o pegarlo a mano en GameUserSettings.ini.</p>
   <textarea id="preview" readonly placeholder="Pulsa 'Generar'"></textarea>
   <div class="btn-row">
-    <button class="btn-secondary" type="button" id="btnPreview">Generar</button>
-    <button class="btn-secondary" type="button" id="btnCopy">Copiar</button>
-    <button class="btn-danger" type="button" id="btnClearAll">Vaciar todos los campos</button>
+    <button class="btn-secondary" onclick="generatePreview()">Generar</button>
+    <button class="btn-secondary" onclick="copyPreview()">Copiar</button>
+    <button class="btn-danger" onclick="clearAllFields()">Vaciar todos los campos</button>
   </div>
 </div>
 
+<!-- 6. Consola -->
 <div class="card">
   <h2>6. Respuesta de la API / Consola</h2>
-  <div id="console">Listo.</div>
+  <div id="console">Listo. Ingresa tu ID y Token y pulsa "Cargar settings actuales" o "Guardar y aplicar".</div>
 </div>
 
-<footer class="ark-footer">
-  <div>UNOFFICIAL ARK MOBILE SERVER TOOL</div>
-  <span class="credit-name">BY WZSA ALEMÁN</span>
-</footer>
+<!-- 7. Administrar usuarios (solo admin) -->
+<div class="card" id="adminCard" style="display:none">
+  <h2>7. Administrar usuarios</h2>
+  <p class="hint">Usuarios con acceso:</p>
+  <div id="userList"></div>
+
+  <details class="group" style="margin-top:14px">
+    <summary>Conexión con GitHub (guardado automático)</summary>
+    <div class="inner">
+      <div class="field">
+        <label for="ghRepo">Repositorio (usuario/nombre)</label>
+        <input id="ghRepo" type="text" autocapitalize="none" spellcheck="false" placeholder="Ej: eanose2-blip/Ark-panel" />
+      </div>
+      <div class="field" style="margin-top:12px">
+        <label for="ghToken">Token de GitHub</label>
+        <input id="ghToken" type="password" autocomplete="off" placeholder="github_pat_..." />
+      </div>
+      <div class="btn-row">
+        <button class="btn-secondary" id="ghSave">Guardar en dispositivo</button>
+        <button class="btn-danger" id="ghClear">Borrar</button>
+      </div>
+      <p class="hint" style="margin-top:12px">Con esto, al crear o quitar un usuario la página edita sola el archivo en GitHub. El token se guarda solo en este celular. Cómo crearlo está en la ayuda (?).</p>
+    </div>
+  </details>
+
+  <h3 style="color:var(--gold);font-size:1rem;margin:18px 0 10px">Nuevo usuario</h3>
+  <div class="grid">
+    <div class="field">
+      <label for="newUser">Usuario</label>
+      <input id="newUser" type="text" autocapitalize="none" spellcheck="false" placeholder="Ej: carlos" />
+    </div>
+    <div class="field">
+      <label for="newPass">Contraseña</label>
+      <input id="newPass" type="text" autocapitalize="none" spellcheck="false" placeholder="Mínimo 8 caracteres" />
+    </div>
+  </div>
+  <label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:.88rem;color:var(--muted)">
+    <input type="checkbox" id="newAdmin" style="width:auto" /> Es administrador
+  </label>
+  <div class="btn-row">
+    <button class="btn-secondary" id="genPass">Generar contraseña</button>
+    <button class="btn-warn" id="genLine">Crear acceso</button>
+  </div>
+  <div id="adminMsg" style="margin-top:12px;font-size:.88rem;color:var(--gold);white-space:pre-wrap"></div>
+  <details class="group" style="margin-top:12px">
+    <summary>Línea para pegar a mano (opcional)</summary>
+    <div class="inner">
+      <textarea id="userLine" readonly placeholder="Aquí aparece la línea si prefieres pegarla tú en ACCESS_USERS" style="min-height:90px"></textarea>
+      <div class="btn-row"><button class="btn-secondary" id="copyLine">Copiar línea</button></div>
+    </div>
+  </details>
+</div>
+
+<div class="footer">by: wzsa aleman</div>
+
+<!-- Ayuda -->
+<button class="help-fab" id="helpBtn" aria-label="Ayuda" onclick="toggleHelp(true)">?</button>
+<div class="help-overlay" id="helpOverlay" onclick="if(event.target===this)toggleHelp(false)">
+  <div class="help-sheet" role="dialog" aria-modal="true" aria-label="Ayuda">
+    <div class="help-head">
+      <h2>¿Cómo funciona?</h2>
+      <button class="help-close" onclick="toggleHelp(false)" aria-label="Cerrar">✕</button>
+    </div>
+
+    <p>Este panel te deja cambiar los rates de tu servidor de ARK en Nitrado desde el celular, sin entrar a los archivos del servidor.</p>
+
+    <h3>1. Conexión a Nitrado</h3>
+    <ul>
+      <li><b>ID del servidor:</b> el número que sale en la dirección cuando abres tu servidor en Nitrado (<code>.../services/12345678</code>).</li>
+      <li><b>Token:</b> se crea en el portal de desarrolladores de Nitrado, con el permiso <code>service</code>. Pégalo <b>sin</b> la palabra Bearer.</li>
+      <li><b>Guardar en dispositivo:</b> recuerda el ID y el token en este celular para no escribirlos otra vez. <b>Borrar datos</b> los elimina.</li>
+    </ul>
+
+    <h3>Paso a paso</h3>
+    <ol>
+      <li>Pulsa <b>Cargar settings actuales</b>. La página trae lo que ya tiene tu servidor y rellena los campos que coincidan.</li>
+      <li>Abre las secciones y cambia solo lo que quieras.</li>
+      <li>Pulsa <b>Guardar y aplicar</b>. En la consola (sección 6) verás qué ajustes se aplicaron y cuáles dieron error.</li>
+      <li>Pulsa <b>Reiniciar servidor</b>. Los cambios no toman efecto hasta que el servidor se reinicia.</li>
+    </ol>
+
+    <h3>2 y 3. Rates y PerLevelStats</h3>
+    <ul>
+      <li>Cada campo es un multiplicador. <code>1.0</code> es el valor normal, <code>2.0</code> el doble, <code>0.5</code> la mitad.</li>
+      <li>Los campos vacíos <b>no se envían</b>: ese ajuste queda como está. El 1.0 gris es solo una guía, no un valor.</li>
+      <li>En los ajustes marcados "menor = más rápido" (respawn, apareamiento, huevos, mimos), un número más bajo acelera el proceso.</li>
+      <li>En PerLevelStats, cada número del 0 al 11 es una estadística (vida, estamina, torpor, oxígeno, comida, agua, temperatura, peso, daño, velocidad, fortaleza y crafteo). Usa <b>Mismo valor a todos</b> para llenar el grupo de una vez, o <b>Vaciar grupo</b> para limpiarlo.</li>
+    </ul>
+
+    <h3>4. Ajustes extra</h3>
+    <p>Es un acordeón: ábrelo para verlos. Después de cargar, aquí aparecen los demás ajustes de tu servidor que no están arriba. Cada uno tiene su <b>categoría</b>: déjala como está para que se guarde en el lugar correcto. Con <b>Eliminar</b> quitas uno de la lista (solo de la página, no del servidor), y con <b>+ Agregar ajuste</b> sumas uno a mano.</p>
+
+    <h3>5. Vista previa (.ini)</h3>
+    <p><b>Generar</b> arma una lista con tus valores en formato <code>Nombre=valor</code>. <b>Copiar</b> la pasa al portapapeles, por si prefieres pegarla a mano en el archivo de configuración. <b>Vaciar todos los campos</b> borra lo que escribiste en la página.</p>
+
+    <h3>Acceso con usuario y contraseña</h3>
+    <p>Al abrir la página te pide usuario y contraseña. Con "Mantener sesión" no tendrás que escribirlos cada vez en este celular. <b>Cerrar sesión</b> (sección 1) vuelve a bloquear la página.</p>
+    <p>Cada persona usa su propio ID de servidor y su propio token de Nitrado, que se guardan solo en su celular.</p>
+    <p><b>Administradores:</b> al final de la página aparece "Administrar usuarios". Escribes el usuario y la contraseña, pulsas <b>Crear acceso</b> y la página lo agrega sola al archivo en GitHub (tarda 1 o 2 minutos en publicarse). Con <b>Quitar</b> borras a alguien de la misma forma.</p>
+    <p><b>Para que se guarde solo</b> necesitas un token de GitHub, una sola vez:</p>
+    <ol>
+      <li>En github.com entra a tu foto, <b>Settings</b>, <b>Developer settings</b>, <b>Personal access tokens</b>, <b>Fine-grained tokens</b> y <b>Generate new token</b>.</li>
+      <li>Ponle un nombre y una fecha de vencimiento. En <b>Repository access</b> elige <b>Only select repositories</b> y marca solo tu repositorio del panel.</li>
+      <li>En <b>Permissions</b>, <b>Repository permissions</b>, pon <b>Contents</b> en <b>Read and write</b>. Genera el token y cópialo.</li>
+      <li>En la sección 7, abre "Conexión con GitHub", pega el token y pulsa <b>Guardar en dispositivo</b>.</li>
+    </ol>
+    <p>Ese token solo da permiso sobre ese repositorio y se queda en tu celular. No lo compartas. Sin token, la página te da la línea para pegarla a mano.</p>
+    <p>Es un candado básico para que nadie entre por casualidad. No es seguridad total, porque la página es pública.</p>
+
+    <h3>Si algo falla</h3>
+    <ul>
+      <li><b>Error 401 o token inválido:</b> revisa que el token esté completo, sin espacios y sin la palabra Bearer.</li>
+      <li><b>Un ajuste sale con error:</b> ese nombre no existe en tu servidor. Compara con la lista que muestra la consola al cargar.</li>
+      <li><b>Failed to fetch:</b> revisa tu conexión y que el ID del servidor sea correcto.</li>
+    </ul>
+
+    <div class="warn">Tu token da control sobre tu servidor. Se guarda solo en este celular y nunca se sube a GitHub. No lo compartas ni lo muestres en capturas de pantalla.</div>
+  </div>
+</div>
+
+</div><!-- /app -->
 
 <script>
-(function(){
-  var keyCat = {};
-  function byId(id){ return document.getElementById(id); }
-  function sGet(k, fb){ try{ var v = localStorage.getItem(k); return v ? JSON.parse(v) : fb; }catch(e){ return fb; } }
-  function sSet(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
-  function sDel(k){ try{ localStorage.removeItem(k); }catch(e){} }
-
-  function log(msg, append){
-    var el = byId("console");
-    var t = typeof msg === "string" ? msg : JSON.stringify(msg, null, 2);
-    el.textContent = append ? (el.textContent + "\n" + t) : t;
-    el.scrollTop = el.scrollHeight;
-  }
-
-  function addExtra(k, v, cat, auto){
-    var row = document.createElement("div");
-    row.className = "grid extra-row";
-    if(auto) row.setAttribute("data-auto","1");
-    row.style.marginBottom = "10px";
-    row.innerHTML = '<div class="field"><label>Nombre</label><input type="text" class="extra-key"></div><div class="field"><label>Valor</label><input type="text" class="extra-val"></div><div class="field"><label>Categoría</label><input type="text" class="extra-cat"></div>';
-    row.querySelector(".extra-key").value = k || "";
-    row.querySelector(".extra-val").value = v || "";
-    row.querySelector(".extra-cat").value = cat || "config";
-    byId("extras").appendChild(row);
-  }
-
-  function isPerLevelKey(k){ return /^PerLevelStatsMultiplier_(Player|DinoTamed)\[\d+\]$/.test(k); }
-  function collectPerLevelStats(){
-    var s = {};
-    document.querySelectorAll("[data-key]").forEach(function(i){
-      var v = i.value.trim();
-      if(v !== "" && isPerLevelKey(i.getAttribute("data-key"))) s[i.getAttribute("data-key")] = v;
-    });
-    return s;
-  }
-  function collectConfig(){
-    var c = {};
-    document.querySelectorAll("[data-key]").forEach(function(i){
-      var v = i.value.trim();
-      if(v !== "" && !isPerLevelKey(i.getAttribute("data-key"))) c[i.getAttribute("data-key")] = v;
-    });
-    document.querySelectorAll("#extras .extra-row").forEach(function(r){
-      var k = r.querySelector(".extra-key").value.trim();
-      var v = r.querySelector(".extra-val").value.trim();
-      var cat = r.querySelector(".extra-cat").value.trim();
-      if(k && v !== ""){ c[k] = v; if(cat) keyCat[k] = cat; }
-    });
-    return c;
-  }
-  function getCreds(){
-    var id = byId("serviceId").value.trim();
-    var token = byId("apiToken").value.trim();
-    if(!id || !token){ log("Falta ID o Token."); return null; }
-    return { id:id, token:token };
-  }
-
-  async function api(path, method, creds, body){
-    var headers = { "Authorization":"Bearer " + creds.token, "Accept":"application/json" };
-    if(body) headers["Content-Type"] = "application/json";
-    var res = await fetch("https://api.nitrado.net/services/" + creds.id + path, {
-      method:method, headers:headers, body: body ? JSON.stringify(body) : undefined
-    });
-    var raw = await res.text(), data;
-    try{ data = JSON.parse(raw); }catch(e){ data = raw; }
-    return { ok:res.ok, status:res.status, data:data };
-  }
-
-  byId("btnSaveCreds").onclick = function(){
-    sSet("nitrado_service_id", byId("serviceId").value.trim());
-    sSet("nitrado_api_token", byId("apiToken").value.trim());
-    log("Guardado en dispositivo.");
-  };
-  byId("bt
+  // ---------- Definición de campos ----------
+  const MAIN_FIELDS = [
+    { 
