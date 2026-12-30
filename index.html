@@ -30,6 +30,11 @@ const ACCESS_USERS = {
           box-shadow:0 6px 20px rgba(0,0,0,.35); }
   .card h2 { font-size:1.25rem; margin:0 0 14px; color:var(--gold); border-bottom:1px solid var(--border);
              padding-bottom:12px; font-weight:700; }
+  .label-row { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+  .info-btn { flex:none; min-width:0; width:30px; height:30px; padding:0; border-radius:50%; color:#1b1408;
+              font-size:1rem; font-weight:800; background:linear-gradient(180deg,#e6bd68,#bb8639); }
+  .info-text { font-size:.82rem; color:var(--text); background:var(--card); border:1px solid var(--border);
+               border-left:4px solid var(--gold-d); border-radius:12px; padding:9px 11px; }
   .grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
   @media (max-width:480px){ .grid { grid-template-columns:1fr; } }
   .field { display:flex; flex-direction:column; gap:5px; }
@@ -180,7 +185,7 @@ const ACCESS_USERS = {
   <h2>2. Rates principales</h2>
   <p class="hint">Solo se envían los campos que tengan valor. Déjalos vacíos para no cambiarlos.</p>
   <details class="group">
-    <summary>Abrir / cerrar rates principales (13)</summary>
+    <summary>Abrir / cerrar rates principales (16)</summary>
     <div class="inner"><div class="grid" id="grid-main"></div></div>
   </details>
 </div>
@@ -346,20 +351,22 @@ const ACCESS_USERS = {
 <script>
   // ---------- Definición de campos ----------
   const MAIN_FIELDS = [
-    { key:"CropGrowthSpeedMultiplier", label:"Crecimiento de cultivos (Crop Growth Speed Multiplier)", min:"0.25", max:"5",
-      hint:"Un número más alto acelera el crecimiento de los cultivos. Debe ser un decimal entre 0.25 y 5." },
-    { key:"HarvestAmountMultiplier", label:"Farmeo (HarvestAmountMultiplier)" },
-    { key:"XPMultiplier", label:"Experiencia (XPMultiplier)" },
-    { key:"ResourcesRespawnPeriodMultiplier", label:"Respawn recursos (menor = más rápido)" },
-    { key:"MatingIntervalMultiplier", label:"Intervalo de apareamiento (menor = más rápido)" },
-    { key:"EggHatchSpeedMultiplier", label:"Velocidad de eclosión" },
-    { key:"BabyMatureSpeedMultiplier", label:"Maduración de crías" },
-    { key:"BabyImprintingSpeedScale", label:"Velocidad de impronta (Imprint)" },
-    { key:"DayTimeSpeedScale", label:"Velocidad del día" },
-    { key:"NightTimeSpeedScale", label:"Velocidad de la noche" },
-    { key:"PerPlatformMaxStructuresMultiplier", label:"Límite de estructuras en plataforma" },
-    { key:"OverrideStructurePlatformPrevention", label:"Permitir estructuras en plataforma", type:"bool" },
-    { key:"MaxNumberOfPlayersInTribe", label:"Máx. jugadores por tribu", step:"1" }
+    { key:"CropGrowthSpeedMultiplier", info:"Un número más alto acelera el crecimiento de los cultivos. Debe ser un decimal entre 0.25 y 5.", label:"Crecimiento de cultivos (Crop Growth Speed Multiplier)", min:"0.25", max:"5" },
+    { key:"HarvestAmountMultiplier", info:"Cantidad de recursos que recibes al farmear. Más alto = más recursos.", label:"Farmeo (HarvestAmountMultiplier)" },
+    { key:"XPMultiplier", info:"Experiencia que se gana. Más alto = subes de nivel más rápido.", label:"Experiencia (XPMultiplier)" },
+    { key:"ResourcesRespawnPeriodMultiplier", info:"Tiempo que tardan en reaparecer árboles, piedras y otros recursos. Menor = más rápido; mayor = más lento.", label:"Respawn recursos (menor = más rápido)" },
+    { key:"MatingIntervalMultiplier", info:"Espera para que una hembra pueda volver a aparearse. Menor = menos espera; mayor = más espera.", label:"Intervalo de apareamiento (menor = más rápido)" },
+    { key:"EggHatchSpeedMultiplier", info:"Velocidad de eclosión de los huevos. Más alto = nacen antes.", label:"Velocidad de eclosión" },
+    { key:"BabyMatureSpeedMultiplier", info:"Velocidad de crecimiento de las crías. Más alto = maduran antes.", label:"Maduración de crías" },
+    { key:"BabyImprintingSpeedScale", info:"Velocidad de la impronta de las crías. Más alto = avanza más rápido.", label:"Velocidad de impronta (Imprint)" },
+    { key:"DayTimeSpeedScale", info:"Velocidad con la que pasa el día. Más alto = el día dura menos.", label:"Velocidad del día" },
+    { key:"NightTimeSpeedScale", info:"Velocidad con la que pasa la noche. Más alto = la noche dura menos.", label:"Velocidad de la noche" },
+    { key:"PerPlatformMaxStructuresMultiplier", info:"Cuántas estructuras caben en plataformas (monturas y balsas). Más alto = más estructuras.", label:"Límite de estructuras en plataforma" },
+    { key:"OverrideStructurePlatformPrevention", info:"true permite poner en plataformas estructuras que normalmente están bloqueadas, como torretas.", label:"Permitir estructuras en plataforma", type:"bool" },
+    { key:"MaxNumberOfPlayersInTribe", info:"Máximo de jugadores que puede tener una tribu.", label:"Máx. jugadores por tribu", step:"1" },
+    { key:"TekSupplyDropWeightMultiplier", info:"Peso de los drops Tek. Un número mayor aumenta su valor.", label:"Drops Tek (TekSupplyDropWeightMultiplier)", category:"Gameini" },
+    { key:"PVX_Clock_SpeedMultiplier", info:"Velocidad a la que avanza el reloj del PVXC en el mapa. Un valor mayor aumenta su velocidad.", label:"Velocidad del reloj PVX (PVX_Clock_SpeedMultiplier)", category:"Gameini" },
+    { key:"FlyerDamageBuffMaxSpeed", info:"Valor por el que se multiplica la velocidad máxima de una criatura voladora al recibir daño. Un valor de 0.6 representa una disminución del 40 %.", label:"Voladores (FlyerDamageBuffMaxSpeed)", placeholder:"0.6", category:"Gameini" }
   ];
 
   // Ajustes que no se muestran en la página (el servidor conserva su valor)
@@ -405,11 +412,19 @@ const ACCESS_USERS = {
     input.id = key;
     input.dataset.key = key;
     div.append(lab, input);
-    if (opts.hint) {
-      const small = document.createElement("small");
-      small.textContent = opts.hint;
-      small.style.color = "var(--muted)";
-      div.appendChild(small);
+    if (opts.info) {
+      const head = document.createElement("div");
+      head.className = "label-row";
+      const tip = document.createElement("button");
+      tip.type = "button"; tip.className = "info-btn"; tip.textContent = "!";
+      tip.setAttribute("aria-label", "Información de " + label);
+      tip.setAttribute("aria-expanded", "false");
+      const text = document.createElement("div");
+      text.className = "info-text"; text.hidden = true; text.textContent = opts.info;
+      tip.onclick = () => { text.hidden = !text.hidden; tip.setAttribute("aria-expanded", String(!text.hidden)); };
+      head.append(lab, tip);
+      div.prepend(head);
+      div.insertBefore(text, input);
     }
     return div;
   }
@@ -477,6 +492,7 @@ const ACCESS_USERS = {
   }
 
   const keyCat = {}; // categoria de cada ajuste, segun lo que devuelve Nitrado
+  MAIN_FIELDS.forEach(f => { if (f.category) keyCat[f.key] = f.category; });
 
   function collectConfig() {
     const config = {};
@@ -605,7 +621,7 @@ const ACCESS_USERS = {
     document.querySelectorAll("[data-key]").forEach(i => i.value = "");
     document.getElementById("extras").innerHTML = "";
     updateCounts();
-  }
+                                                   }
 
   // Contador de ajustes extra
   const extrasEl = document.getElementById("extras");
