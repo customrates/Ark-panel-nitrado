@@ -192,12 +192,9 @@
     <summary>Abrir / cerrar rates principales (16)</summary>
     <div class="inner"><div class="grid" id="grid-main"></div></div>
   </details>
-  <div class="btn-row" style="align-items:center">
-    <button onclick="loadSettings()">Cargar settings actuales</button>
-    <button type="button" class="info-btn" aria-label="Información" aria-expanded="false" onclick="loadInfo.hidden=!loadInfo.hidden;this.setAttribute('aria-expanded',String(!loadInfo.hidden))">!</button>
+  <div class="btn-row">
+    <button id="btnApply" class="btn-success" onclick="saveSettings()">Guardar cambios</button>
   </div>
-  <div class="info-text" id="loadInfo" hidden style="margin-top:10px">Aprieta este botón para cargar tus settings actuales. Al acabar de configurar tus rates a tu gusto, ve a la opción 6 para guardar y aplicar tus settings, y reinicia el servidor para que se apliquen.</div>
-  <div class="note">Ojo: si vuelves a apretar Cargar settings actuales después de configurar tus custom rates y antes de guardarlos, se reemplazarán por los de tu servidor y perderás los cambios.</div>
 </div>
 
 <!-- 3. PerLevelStats -->
@@ -205,8 +202,7 @@
   <h2>3. PerLevelStats</h2>
   <p class="hint">Definen cuánto sube cada stat (vida, peso, daño, etc.) al gastar un punto por nivel, tanto en tu personaje como en tus dinos tameados. 1.0 es lo normal; 2.0 da el doble.</p>
   <div id="groups"></div>
-  <button type="button" class="btn-secondary" style="width:100%" onclick="sendLikeShortcut()">Probar stats igual que el Atajo</button>
-  <button type="button" class="btn-secondary" style="width:100%" onclick="testInHarvest()">Probar stats en Farmeo</button>
+  <button type="button" class="btn-secondary" style="width:100%" onclick="sendLikeShortcut()">Aplicar Stats</button>
 </div>
 
 <!-- 4. Ajustes extra -->
@@ -238,12 +234,10 @@
 
 <!-- 6. Guardar y aplicar -->
 <div class="card">
-  <h2>6. Guardar y aplicar ajustes</h2>
-  <p class="hint">Después de configurar tus custom rates a tu elección, pulsa “Guardar cambios y aplicar” y luego “Reiniciar servidor para aplicar”. Espera 2 minutos y tu servidor ya estará listo con tus custom rates.</p>
+  <h2>6. Reiniciar servidor</h2>
+  <p class="hint">Después de configurar tus custom rates a tu elección, pulsa “Guardar cambios” (sección 2) y luego “Reiniciar servidor para aplicar”. Espera 2 minutos y tu servidor ya estará listo con tus custom rates.</p>
   <div class="btn-row">
-    <button id="btnApply" class="btn-success" onclick="saveSettings()">Guardar cambios y aplicar</button>
-  </div>
-  <div class="btn-row">
+    <button id="btnLoad" onclick="loadSettings()">Cargar settings actuales</button>
     <button class="btn-warn" onclick="restartServer()">Reiniciar servidor para aplicar</button>
   </div>
 </div>
@@ -251,7 +245,7 @@
 <!-- 7. Consola -->
 <div class="card">
   <h2>7. Respuesta de la API / Consola</h2>
-  <div id="console">Listo. Ingresa tu ID y Token y pulsa "Cargar settings actuales" o "Guardar y aplicar".</div>
+  <div id="console">Listo. Ingresa tu ID y Token y pulsa "Guardar cambios".</div>
 </div>
 
 <div class="btn-row">
@@ -291,9 +285,8 @@
 
     <h3>Paso a paso</h3>
     <ol>
-      <li>Pulsa <b>Cargar settings actuales</b>. La página trae lo que ya tiene tu servidor y rellena los campos que coincidan.</li>
       <li>Abre las secciones y cambia solo lo que quieras.</li>
-      <li>Pulsa <b>Guardar y aplicar</b>. En la consola (sección 6) verás qué ajustes se aplicaron y cuáles dieron error.</li>
+      <li>Pulsa <b>Guardar cambios</b>. En la consola (sección 6) verás qué ajustes se aplicaron y cuáles dieron error.</li>
       <li>Pulsa <b>Reiniciar servidor</b>. Los cambios no toman efecto hasta que el servidor se reinicia.</li>
     </ol>
 
@@ -447,7 +440,7 @@
   // ---------- PerLevelStats ----------
   // Texto entre cada parte del bloque. "" = todo pegado. Para una línea por ajuste usa "\n".
   const SEPARADOR = "\r\n";
-  const STATS_STORE = "ark_perlevel_v3";
+  const STATS_STORE = "ark_perlevel_v4";
   const BASE_KEY = "BabyMatureSpeedMultiplier";
   const STATS_DEFAULT = { base: "", stats: {} };
 
@@ -502,12 +495,11 @@
     try { localStorage.setItem(STATS_STORE, JSON.stringify(data)); } catch (e) {}
   }
   function restoreStats() {
-    // La primera vez: todos los stats en 1.0 (se conserva la maduración ya guardada)
-    const data = { base: "", stats: Object.fromEntries(statInputs().map(i => [i.dataset.stat, "1.0"])) };
+    // Los campos empiezan vacíos: se ve 1.0 en gris
+    const data = { base: "", stats: {} };
     try {
       const saved = JSON.parse(localStorage.getItem(STATS_STORE));
       if (saved) Object.assign(data, saved);
-      else data.base = JSON.parse(localStorage.getItem("ark_perlevel_v2"))?.base || "";
     } catch (e) {}
     document.getElementById(BASE_KEY).value = data.base || "";
     statInputs().forEach(i => i.value = (data.stats || {})[i.dataset.stat] || "");
@@ -544,7 +536,6 @@
   }
   restoreStats();
   updateCounts();
-  document.getElementById("XPMultiplier").value = "1.0";
 
   // Ajustes extra (con categoria)
   function addExtra(k = "", v = "", cat = "config", auto = false) {
@@ -698,6 +689,13 @@
 
   async function saveSettings() {
     const creds = getCreds(); if (!creds) return;
+    try {
+      const g = await api("/gameservers", "GET", creds);
+      if (!g.ok) { log(`No se pudo consultar el servidor (HTTP ${g.status}). No se envió nada.`); return; }
+      Object.entries(g.data?.data?.gameserver?.settings || {}).forEach(([cat, obj]) => {
+        if (obj && typeof obj === "object") Object.keys(obj).forEach(k => keyCat[k] = cat);
+      });
+    } catch (err) { log(`Error de conexión:\n${err.message}`); return; }
     const config = collectConfig();
     const entries = Object.entries(config);
     if (!entries.length) { log("No escribiste ningún valor para enviar."); return; }
@@ -922,7 +920,7 @@
     "Dino tameado · puntos por nivel":"Tamed dino · points per level",
     "Mismo valor a todos":"Same value for all",
     "Vaciar grupo":"Clear group",
-    "Probar stats igual que el Atajo":"Test stats like the Shortcut",
+    "Aplicar Stats":"Apply Stats",
     "0 · Vida (Health)":"0 · Health",
     "1 · Estamina (Stamina)":"1 · Stamina",
     "2 · Torpor (Torpidity)":"2 · Torpidity",
@@ -942,7 +940,7 @@
     "5. Vista previa (formato .ini)":"5. Preview (.ini format)",
     "Útil para copiar a MacroDroid o pegarlo a mano en GameUserSettings.ini.":"Useful for copying to MacroDroid or pasting by hand into GameUserSettings.ini.",
     "Pulsa 'Generar'":"Tap 'Generate'","Generar":"Generate","Copiar":"Copy","Vaciar todos los campos":"Clear all fields",
-    "7. Respuesta de la API / Consola":"7. API response / Console","6. Guardar y aplicar ajustes":"6. Save and apply settings","Guardar datos del dispositivo":"Save device data","Después de configurar tus custom rates a tu elección, pulsa “Guardar cambios y aplicar” y luego “Reiniciar servidor para aplicar”. Espera 2 minutos y tu servidor ya estará listo con tus custom rates.":"After setting your custom rates, tap “Save changes and apply” and then “Restart server to apply”. Wait 2 minutes and your server will be ready with your custom rates.","Ojo: si vuelves a apretar Cargar settings actuales después de configurar tus custom rates y antes de guardarlos, se reemplazarán por los de tu servidor y perderás los cambios.":"Warning: if you tap Load current settings again after setting your custom rates and before saving them, they will be replaced with your server’s values and you will lose your changes.","Guardar cambios y aplicar":"Save changes and apply","Reiniciar servidor para aplicar":"Restart server to apply","Aprieta este botón para cargar tus settings actuales. Al acabar de configurar tus rates a tu gusto, ve a la opción 6 para guardar y aplicar tus settings, y reinicia el servidor para que se apliquen.":"Tap this button to load your current settings. When you finish setting your rates, go to option 6 to save and apply them, then restart the server so they take effect.","Borrar datos del dispositivo":"Delete data from device","Reiniciar servidor para aplicar ajustes":"Restart server to apply settings","Sin cambio":"No change",
+    "7. Respuesta de la API / Consola":"7. API response / Console","6. Reiniciar servidor":"6. Restart server","Guardar cambios":"Save changes","Guardar datos del dispositivo":"Save device data","Después de configurar tus custom rates a tu elección, pulsa “Guardar cambios” (sección 2) y luego “Reiniciar servidor para aplicar”. Espera 2 minutos y tu servidor ya estará listo con tus custom rates.":"After setting your custom rates, tap “Save changes and apply” and then “Restart server to apply”. Wait 2 minutes and your server will be ready with your custom rates.","Ojo: si vuelves a apretar Cargar settings actuales después de configurar tus custom rates y antes de guardarlos, se reemplazarán por los de tu servidor y perderás los cambios.":"Warning: if you tap Load current settings again after setting your custom rates and before saving them, they will be replaced with your server’s values and you will lose your changes.","Guardar cambios y aplicar":"Save changes and apply","Reiniciar servidor para aplicar":"Restart server to apply","Aprieta este botón para cargar tus settings actuales. Al acabar de configurar tus rates a tu gusto, ve a la opción 6 para guardar y aplicar tus settings, y reinicia el servidor para que se apliquen.":"Tap this button to load your current settings. When you finish setting your rates, go to option 6 to save and apply them, then restart the server so they take effect.","Borrar datos del dispositivo":"Delete data from device","Reiniciar servidor para aplicar ajustes":"Restart server to apply settings","Sin cambio":"No change",
     "Opción premium":"Premium option","Cerrar":"Close","Ayuda":"Help",
     "Para continuar usted debe tener una cuenta premium para entrar a este apartado. Si desea comprar, escriba al DM de":"You need a premium account to enter this section. To buy one, send a DM to",
     "7. Administrar usuarios":"7. Manage users","Usuarios con acceso:":"Users with access:",
@@ -984,7 +982,7 @@
   // Mensajes de la consola y avisos (pueden ir junto a otros datos)
   const PARTS = [
     [" con valor"," with a value"],["Valor para los 12 stats de este grupo:","Value for all 12 stats in this group:"],["Escribe un número válido.","Enter a valid number."],
-    ['Listo. Ingresa tu ID y Token y pulsa "Cargar settings actuales" o "Guardar y aplicar".','Ready. Enter your ID and token, then tap "Load current settings" or "Save and apply".'],
+    ['Listo. Ingresa tu ID y Token y pulsa "Guardar cambios".','Ready. Enter your ID and token, then tap "Save changes".'],
     ["ID y token guardados en este dispositivo.","ID and token saved on this device."],
     ["Credenciales borradas del dispositivo.","Credentials deleted from this device."],
     ["Falta el ID del servidor o el token de Nitrado.","The server ID or the Nitrado token is missing."],
