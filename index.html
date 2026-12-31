@@ -712,9 +712,12 @@
         let body = key === "XPMultiplier"
           ? { category: "Gameini", key: "xpmultiplier", value: String(value) }
           : { category, key, value: String(value) };
-        // Igual que el Atajo: envío tipo Form y "} al final del texto
+        // Igual que el Atajo: Form, categoría general y "} al final
         if (key === BASE_KEY && String(value).includes("PerLevelStats")) {
-          body = new URLSearchParams({ category: "GameUserSettings", key, value: value + '"}' });
+          body = new FormData();
+          body.append("category", "general");
+          body.append("key", key);
+          body.append("value", value + '"}');
         }
         const r = await api("/gameservers/settings", "POST", creds, body);
         if (r.ok) { ok++; log(`✔ [${body.category || body.get("category")}] ${body.key || body.get("key")} = ${body.value || body.get("value")}`, true); }
