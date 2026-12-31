@@ -203,7 +203,8 @@
 <!-- 3. PerLevelStats -->
 <div class="card">
   <h2>3. PerLevelStats</h2>
-  <button type="button" class="btn-secondary" style="width:100%" onclick="togglePremium(true)">🔒 Abrir PerLevelStats</button>
+  <p class="hint">Se envían pegados dentro de BabyMatureSpeedMultiplier (categoría general).</p>
+  <div id="groups"></div>
 </div>
 
 <!-- 4. Ajustes extra -->
@@ -441,6 +442,101 @@
   const gridMain = document.getElementById("grid-main");
   MAIN_FIELDS.forEach(f => gridMain.appendChild(makeField(f.key, f.label, f)));
 
+  // ---------- PerLevelStats ----------
+  // Texto entre cada parte del bloque. "" = todo pegado. Para una línea por ajuste usa "\n".
+  const SEPARADOR = "";
+  const STATS_STORE = "ark_perlevel";
+  const BASE_KEY = "BabyMatureSpeedMultiplier";
+  const STATS_DEFAULT = {
+    base: "50.0",
+    stats: {
+      "PerLevelStatsMultiplier_Player[7]": "50.0",
+      "PerLevelStatsMultiplier_Player[8]": "2.0",
+      "PerLevelStatsMultiplier_Player[10]": "50.0",
+      "PerLevelStatsMultiplier_Player[11]": "50.0",
+      "PerLevelStatsMultiplier_DinoTamed[1]": "50.0",
+      "PerLevelStatsMultiplier_DinoTamed[7]": "50.0",
+      "PerLevelStatsMultiplier_DinoTamed[8]": "2.0"
+    }
+  };
+
+  const statInputs = () => [...document.querySelectorAll("[data-stat]")];
+
+  const groupsEl = document.getElementById("groups");
+  STAT_GROUPS.forEach(g => {
+    const details = document.createElement("details");
+    details.className = "group";
+    const summary = document.createElement("summary");
+    summary.innerHTML = `<span>${g.title}<span class="count" data-count="${g.prefix}"></span></span>`;
+    const inner = document.createElement("div");
+    inner.className = "inner";
+    const actions = document.createElement("div");
+    actions.className = "group-actions";
+    const fill = document.createElement("button");
+    fill.type = "button"; fill.className = "btn-secondary"; fill.textContent = "Mismo valor a todos";
+    fill.onclick = () => {
+      const v = prompt("Valor para los 12 stats de este grupo:");
+      if (v === null || v.trim() === "") return;
+      const n = v.trim().replace(",", ".");
+      if (!(Number(n) >= 0)) { alert("Escribe un número válido."); return; }
+      document.querySelectorAll(`[data-group="${g.prefix}"]`).forEach(i => i.value = n);
+      updateCounts();
+    };
+    const clear = document.createElement("button");
+    clear.type = "button"; clear.className = "btn-secondary"; clear.textContent = "Vaciar grupo";
+    clear.onclick = () => {
+      document.querySelectorAll(`[data-group="${g.prefix}"]`).forEach(i => i.value = "");
+      updateCounts();
+    };
+    actions.append(fill, clear);
+    const grid = document.createElement("div");
+    grid.className = "grid";
+    STAT_NAMES.forEach((name, idx) => {
+      const key = `${g.prefix}[${idx}]`;
+      const field = makeField(key, `${idx} · ${name}`);
+      const input = field.querySelector("input");
+      delete input.dataset.key; // no se envía como key suelta
+      input.dataset.stat = key;
+      input.dataset.group = g.prefix;
+      grid.appendChild(field);
+    });
+    inner.append(actions, grid);
+    details.append(summary, inner);
+    groupsEl.appendChild(details);
+  });
+
+  function saveStats() {
+    const data = { base: document.getElementById(BASE_KEY).value.trim(), stats: {} };
+    statInputs().forEach(i => { if (i.value.trim() !== "") data.stats[i.dataset.stat] = i.value.trim(); });
+    try { localStorage.setItem(STATS_STORE, JSON.stringify(data)); } catch (e) {}
+  }
+  function restoreStats() {
+    let data = STATS_DEFAULT;
+    try { data = JSON.parse(localStorage.getItem(STATS_STORE)) || STATS_DEFAULT; } catch (e) {}
+    document.getElementById(BASE_KEY).value = data.base || "";
+    statInputs().forEach(i => i.value = (data.stats || {})[i.dataset.stat] || "");
+  }
+
+  const formatNum = v => Number.isInteger(Number(v)) ? Number(v).toFixed(1) : String(Number(v));
+  function buildStatsParts() {
+    return statInputs()
+      .filter(i => i.value.trim() !== "")
+      .map(i => `${i.dataset.stat}=${formatNum(i.value)}`);
+  }
+  // Separa el valor que devuelve Nitrado en valor base + stats
+  function readCombined(value) {
+    const text = String(value);
+    const cut = text.indexOf("PerLevelStats");
+    if (cut === -1) return text;
+    statInputs().forEach(i => i.value = "");
+    const re = /(PerLevelStatsMultiplier_(?:Player|DinoTamed)\[\d+\])=(\d+(?:\.\d+)?)/g;
+    for (const [, key, v] of text.matchAll(re)) {
+      const input = document.querySelector(`[data-stat="${key}"]`);
+      if (input) input.value = v;
+    }
+    return text.slice(0, cut).trim();
+  }
+
   document.addEventListener("input", updateCounts);
   function updateCounts() {
     STAT_GROUPS.forEach(g => {
@@ -448,7 +544,10 @@
       const el = document.querySelector(`[data-count="${g.prefix}"]`);
       if (el) el.textContent = n ? `· ${n} con valor` : "";
     });
+    saveStats();
   }
+  restoreStats();
+  updateCounts();
 
   // Ajustes extra (con categoria)
   function addExtra(k = "", v = "", cat = "config", auto = false) {
@@ -522,6 +621,19 @@
       log("Crecimiento de cultivos debe estar entre 0.25 y 5. No se envió.");
       alert("Crecimiento de cultivos debe estar entre 0.25 y 5.");
     }
+    // PerLevelStats van dentro de BabyMatureSpeedMultiplier
+    const parts = buildStatsParts();
+    if (parts.length) {
+      if (BASE_KEY in config) {
+        config[BASE_KEY] = [formatNum(config[BASE_KEY]), ...parts].join(SEPARADOR);
+        keyCat[BASE_KEY] = "general";
+      } else {
+        log("PerLevelStats NO se envió: falta el valor de Maduración de crías.");
+        alert("Escribe un valor en Maduración de crías para poder enviar los PerLevelStats.");
+      }
+    } else if (BASE_KEY in config) {
+      keyCat[BASE_KEY] = "general";
+    }
     return config;
   }
 
@@ -568,6 +680,7 @@
           if (/^PerLevelStats/i.test(k)) return;
           keyCat[k] = cat;
           if (v !== null && typeof v === "object") return;
+          if (k === BASE_KEY) { if (setValue(k, readCombined(v))) loaded++; return; }
           if (setValue(k, v)) { loaded++; return; }
           if (/password/i.test(k)) return;
           if (HIDDEN_KEYS.includes(k)) return;
@@ -590,6 +703,7 @@
     const btn = document.getElementById("btnApply");
     btn.disabled = true;
     log(`Enviando ${entries.length} ajustes (uno por uno)...`);
+    saveStats();
     let ok = 0; const fails = [];
     try {
       for (const [key, value] of entries) {
@@ -627,7 +741,7 @@
   }
   function clearAllFields() {
     if (!confirm("¿Vaciar todos los campos?")) return;
-    document.querySelectorAll("[data-key]").forEach(i => i.value = "");
+    document.querySelectorAll("[data-key], [data-stat]").forEach(i => i.value = "");
     document.getElementById("extras").innerHTML = "";
     updateCounts();
   }
