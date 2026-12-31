@@ -206,6 +206,7 @@
   <p class="hint">Definen cuánto sube cada stat (vida, peso, daño, etc.) al gastar un punto por nivel, tanto en tu personaje como en tus dinos tameados. 1.0 es lo normal; 2.0 da el doble.</p>
   <div id="groups"></div>
   <button type="button" class="btn-secondary" style="width:100%" onclick="sendLikeShortcut()">Probar stats igual que el Atajo</button>
+  <button type="button" class="btn-secondary" style="width:100%" onclick="testInHarvest()">Probar stats en Farmeo</button>
 </div>
 
 <!-- 4. Ajustes extra -->
@@ -745,6 +746,30 @@
     try {
       const r = await api("/gameservers/settings", "POST", creds, body);
       log(r.ok ? `✔ Enviado:\n${value}\n\nAhora reinicia el servidor.` : `HTTP ${r.status}:\n${JSON.stringify(r.data)}`);
+    } catch (err) { log(`Error de conexión:\n${err.message}`); }
+  }
+
+  // Prueba: stats dentro de HarvestAmountMultiplier, una línea por ajuste
+  async function testInHarvest() {
+    const creds = getCreds(); if (!creds) return;
+    const farm = document.getElementById("HarvestAmountMultiplier").value.trim();
+    const baby = document.getElementById(BASE_KEY).value.trim();
+    const parts = statInputs()
+      .filter(i => i.value.trim() !== "" && Number(i.value) !== 1)
+      .map(i => `${i.dataset.stat}=${formatNum(i.value)}`);
+    if (!farm || !baby || !parts.length) { alert("Completa Farmeo, Maduración de crías y al menos un stat distinto de 1.0."); return; }
+    const value = [farm, "PlayerCharacterFoodDrainMultiplier=0.0", ...parts].join("\r\n");
+    try {
+      // Maduración queda sin stats para no mezclar las dos pruebas
+      for (const [key, v] of [[BASE_KEY, baby], ["HarvestAmountMultiplier", value]]) {
+        const body = new FormData();
+        body.append("category", "general");
+        body.append("key", key);
+        body.append("value", v);
+        const r = await api("/gameservers/settings", "POST", creds, body);
+        if (!r.ok) { log(`HTTP ${r.status} en ${key}:\n${JSON.stringify(r.data)}`); return; }
+      }
+      log(`✔ Enviado a Farmeo:\n${value}\n\nAhora reinicia el servidor.`);
     } catch (err) { log(`Error de conexión:\n${err.message}`); }
   }
 
