@@ -363,22 +363,22 @@
 <script>
   // ---------- Definición de campos ----------
   const MAIN_FIELDS = [
-    { key:"CropGrowthSpeedMultiplier", info:"Un número más alto acelera el crecimiento de los cultivos. Debe ser un decimal entre 0.25 y 5.", label:"Crecimiento de cultivos (Crop Growth Speed Multiplier)", min:"0.25", max:"5" },
-    { key:"HarvestAmountMultiplier", info:"Cantidad de recursos que recibes al farmear. Más alto = más recursos.", label:"Farmeo (HarvestAmountMultiplier)" },
-    { key:"XPMultiplier", info:"Experiencia que se gana. Más alto = subes de nivel más rápido.", label:"Experiencia (XPMultiplier)" },
+    { key:"CropGrowthSpeedMultiplier", info:"Un número más alto acelera el crecimiento de los cultivos. Debe ser un decimal entre 0.25 y 5.", label:"Crecimiento de cultivos", min:"0.25", max:"5" },
+    { key:"HarvestAmountMultiplier", info:"Cantidad de recursos que recibes al farmear. Más alto = más recursos.", label:"Farmeo" },
+    { key:"XPMultiplier", info:"Experiencia que se gana. Más alto = subes de nivel más rápido.", label:"Experiencia" },
     { key:"ResourcesRespawnPeriodMultiplier", info:"Tiempo que tardan en reaparecer árboles, piedras y otros recursos. Menor = más rápido; mayor = más lento.", label:"Respawn recursos" },
     { key:"MatingIntervalMultiplier", info:"Espera para que una hembra pueda volver a aparearse. Menor = menos espera; mayor = más espera.", label:"Intervalo de apareamiento" },
     { key:"EggHatchSpeedMultiplier", info:"Velocidad de eclosión de los huevos. Más alto = nacen antes.", label:"Velocidad de eclosión" },
     { key:"BabyMatureSpeedMultiplier", info:"Velocidad de crecimiento de las crías. Más alto = maduran antes.", label:"Maduración de crías" },
-    { key:"BabyImprintingSpeedScale", info:"Velocidad de la impronta de las crías. Más alto = avanza más rápido.", label:"Velocidad de impronta (Imprint)" },
+    { key:"BabyImprintingSpeedScale", info:"Velocidad de la impronta de las crías. Más alto = avanza más rápido.", label:"Velocidad de impronta" },
     { key:"DayTimeSpeedScale", info:"Velocidad con la que pasa el día. Más alto = el día dura menos.", label:"Velocidad del día" },
     { key:"NightTimeSpeedScale", info:"Velocidad con la que pasa la noche. Más alto = la noche dura menos.", label:"Velocidad de la noche" },
     { key:"PerPlatformMaxStructuresMultiplier", info:"Cuántas estructuras caben en plataformas (monturas y balsas). Más alto = más estructuras.", label:"Límite de estructuras en plataforma" },
     { key:"OverrideStructurePlatformPrevention", info:"true permite poner en plataformas estructuras que normalmente están bloqueadas, como torretas.", label:"Permitir estructuras en plataforma", type:"bool" },
     { key:"MaxNumberOfPlayersInTribe", info:"Máximo de jugadores que puede tener una tribu.", label:"Máx. jugadores por tribu", step:"1" },
-    { key:"TekSupplyDropWeightMultiplier", info:"Peso de los drops Tek. Un número mayor aumenta su valor.", label:"Drops Tek (TekSupplyDropWeightMultiplier)", category:"Gameini" },
-    { key:"PVX_Clock_SpeedMultiplier", info:"Velocidad a la que avanza el reloj del PVXC en el mapa. Un valor mayor aumenta su velocidad.", label:"Velocidad del reloj PVX (PVX_Clock_SpeedMultiplier)", category:"Gameini" },
-    { key:"FlyerDamageBuffMaxSpeed", info:"Valor por el que se multiplica la velocidad máxima de una criatura voladora al recibir daño. Un valor de 0.6 representa una disminución del 40 %.", label:"Voladores (FlyerDamageBuffMaxSpeed)", placeholder:"0.6", category:"Gameini" }
+    { key:"TekSupplyDropWeightMultiplier", info:"Peso de los drops Tek. Un número mayor aumenta su valor.", label:"Drops Tek", category:"Gameini" },
+    { key:"PVX_Clock_SpeedMultiplier", info:"Velocidad a la que avanza el reloj del PVXC en el mapa. Un valor mayor aumenta su velocidad.", label:"Velocidad del reloj PVX", category:"Gameini" },
+    { key:"FlyerDamageBuffMaxSpeed", info:"Valor por el que se multiplica la velocidad máxima de una criatura voladora al recibir daño. Un valor de 0.6 representa una disminución del 40 %.", label:"Voladores", placeholder:"0.6", category:"Gameini" }
   ];
 
   // Ajustes que no se muestran en la página (el servidor conserva su valor)
@@ -758,7 +758,7 @@
       .filter(i => i.value.trim() !== "" && Number(i.value) !== 1)
       .map(i => `${i.dataset.stat}=${formatNum(i.value)}`);
     if (!farm || !baby || !parts.length) { alert("Completa Farmeo, Maduración de crías y al menos un stat distinto de 1.0."); return; }
-    const value = [farm, "PlayerCharacterFoodDrainMultiplier=0.0", ...parts].join("\r\n");
+    const value = [farm + parts.join(""), "PlayerCharacterFoodDrainMultiplier=0.0", "PlayerCharacterWaterDrainMultiplier=0.0"].join("\r\n");
     try {
       // Maduración queda sin stats para no mezclar las dos pruebas
       for (const [key, v] of [[BASE_KEY, baby], ["HarvestAmountMultiplier", value]]) {
@@ -952,18 +952,18 @@
     "Nuevo usuario":"New user","Mínimo 8 caracteres":"At least 8 characters","Es administrador":"Is administrator",
     "Generar contraseña":"Generate password","Crear acceso":"Create access",
     "Línea para pegar a mano (opcional)":"Line to paste by hand (optional)","Copiar línea":"Copy line","Quitar":"Remove",
-    "Crecimiento de cultivos (Crop Growth Speed Multiplier)":"Crop growth (Crop Growth Speed Multiplier)",
-    "Farmeo (HarvestAmountMultiplier)":"Harvesting (HarvestAmountMultiplier)",
-    "Experiencia (XPMultiplier)":"Experience (XPMultiplier)",
+    "Crecimiento de cultivos":"Crop growth",
+    "Farmeo":"Harvesting",
+    "Experiencia":"Experience",
     "Respawn recursos":"Resource respawn",
     "Intervalo de apareamiento":"Mating interval",
     "Velocidad de eclosión":"Egg hatch speed","Maduración de crías":"Baby maturation",
-    "Velocidad de impronta (Imprint)":"Imprint speed","Velocidad del día":"Day speed","Velocidad de la noche":"Night speed",
+    "Velocidad de impronta":"Imprint speed","Velocidad del día":"Day speed","Velocidad de la noche":"Night speed",
     "Límite de estructuras en plataforma":"Platform structure limit",
     "Permitir estructuras en plataforma":"Allow structures on platforms","Máx. jugadores por tribu":"Max players per tribe",
-    "Drops Tek (TekSupplyDropWeightMultiplier)":"Tek drops (TekSupplyDropWeightMultiplier)",
-    "Velocidad del reloj PVX (PVX_Clock_SpeedMultiplier)":"PVX clock speed (PVX_Clock_SpeedMultiplier)",
-    "Voladores (FlyerDamageBuffMaxSpeed)":"Flyers (FlyerDamageBuffMaxSpeed)",
+    "Drops Tek":"Tek drops",
+    "Velocidad del reloj PVX":"PVX clock speed",
+    "Voladores":"Flyers",
     "Un número más alto acelera el crecimiento de los cultivos. Debe ser un decimal entre 0.25 y 5.":"A higher number makes crops grow faster. Must be a decimal between 0.25 and 5.",
     "Cantidad de recursos que recibes al farmear. Más alto = más recursos.":"Amount of resources you get when harvesting. Higher = more resources.",
     "Experiencia que se gana. Más alto = subes de nivel más rápido.":"Experience earned. Higher = you level up faster.",
