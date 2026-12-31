@@ -446,7 +446,7 @@
 
   // ---------- PerLevelStats ----------
   // Texto entre cada parte del bloque. "" = todo pegado. Para una línea por ajuste usa "\n".
-  const SEPARADOR = "";
+  const SEPARADOR = "\r\n";
   const STATS_STORE = "ark_perlevel_v3";
   const BASE_KEY = "BabyMatureSpeedMultiplier";
   const STATS_DEFAULT = { base: "", stats: {} };
@@ -738,7 +738,7 @@
       .filter(i => i.value.trim() !== "" && Number(i.value) !== 1)
       .map(i => `${i.dataset.stat}=${formatNum(i.value)}`);
     if (!base || !parts.length) { alert("Escribe Maduración de crías y al menos un stat distinto de 1.0."); return; }
-    const value = base + parts.join(SEPARADOR);
+    const value = [base, ...parts].join(SEPARADOR);
     const body = new FormData();
     body.append("category", "general");
     body.append("key", BASE_KEY);
