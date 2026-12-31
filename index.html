@@ -646,14 +646,15 @@
 
   // ---------- API Nitrado ----------
   async function api(path, method, creds, body) {
+    const isForm = body instanceof URLSearchParams;
     const res = await fetch(`https://api.nitrado.net/services/${creds.id}${path}`, {
       method,
       headers: {
         "Authorization": `Bearer ${creds.token}`,
         "Accept": "application/json",
-        ...(body ? { "Content-Type": "application/json" } : {})
+        ...(body && !isForm ? { "Content-Type": "application/json" } : {})
       },
-      body: body ? JSON.stringify(body) : undefined
+      body: isForm ? body : (body ? JSON.stringify(body) : undefined)
     });
     const raw = await res.text();
     let data; try { data = JSON.parse(raw); } catch { data = raw; }
@@ -708,7 +709,12 @@
     try {
       for (const [key, value] of entries) {
         const category = keyCat[key] || "config";
-        const r = await api("/gameservers/settings", "POST", creds, { category, key, value: String(value) });
+        let body = { category, key, value: String(value) };
+        // Igual que el Atajo: envío tipo Form y "} al final del texto
+        if (key === BASE_KEY && String(value).includes("PerLevelStats")) {
+          body = new URLSearchParams({ category: "general", key, value: value + '"}' });
+        }
+        const r = await api("/gameservers/settings", "POST", creds, body);
         if (r.ok) { ok++; log(`✔ [${category}] ${key} = ${value}`, true); }
         else { fails.push(key); log(`✘ [${category}] ${key} (HTTP ${r.status}): ${typeof r.data === "string" ? r.data : (r.data?.message || JSON.stringify(r.data))}`, true); }
       }
