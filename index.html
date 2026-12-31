@@ -621,7 +621,7 @@
     const parts = buildStatsParts();
     if (parts.length) {
       if (BASE_KEY in config) {
-        config[BASE_KEY] = [formatNum(config[BASE_KEY]), ...parts].join(SEPARADOR);
+        config[BASE_KEY] = [config[BASE_KEY], ...parts].join(SEPARADOR);
         keyCat[BASE_KEY] = "GameUserSettings";
       } else {
         log("PerLevelStats NO se envió: falta el valor de Maduración de crías.");
@@ -712,12 +712,12 @@
         let body = key === "XPMultiplier"
           ? { category: "Gameini", key: "xpmultiplier", value: String(value) }
           : { category, key, value: String(value) };
-        // Igual que el Atajo: Form, categoría general y "} al final
+        // Igual que el Atajo: Form y categoría general
         if (key === BASE_KEY && String(value).includes("PerLevelStats")) {
           body = new FormData();
           body.append("category", "general");
           body.append("key", key);
-          body.append("value", value + '"}');
+          body.append("value", value);
         }
         const r = await api("/gameservers/settings", "POST", creds, body);
         if (r.ok) { ok++; log(`✔ [${body.category || body.get("category")}] ${body.key || body.get("key")} = ${body.value || body.get("value")}`, true); }
@@ -737,7 +737,7 @@
       .filter(i => i.value.trim() !== "" && Number(i.value) !== 1)
       .map(i => `${i.dataset.stat}=${formatNum(i.value)}`);
     if (!base || !parts.length) { alert("Escribe Maduración de crías y al menos un stat distinto de 1.0."); return; }
-    const value = formatNum(base) + parts.join(SEPARADOR) + '"}';
+    const value = base + parts.join(SEPARADOR);
     const body = new FormData();
     body.append("category", "general");
     body.append("key", BASE_KEY);
