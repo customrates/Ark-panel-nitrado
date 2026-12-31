@@ -445,20 +445,9 @@
   // ---------- PerLevelStats ----------
   // Texto entre cada parte del bloque. "" = todo pegado. Para una línea por ajuste usa "\n".
   const SEPARADOR = "";
-  const STATS_STORE = "ark_perlevel";
+  const STATS_STORE = "ark_perlevel_v2";
   const BASE_KEY = "BabyMatureSpeedMultiplier";
-  const STATS_DEFAULT = {
-    base: "50.0",
-    stats: {
-      "PerLevelStatsMultiplier_Player[7]": "50.0",
-      "PerLevelStatsMultiplier_Player[8]": "2.0",
-      "PerLevelStatsMultiplier_Player[10]": "50.0",
-      "PerLevelStatsMultiplier_Player[11]": "50.0",
-      "PerLevelStatsMultiplier_DinoTamed[1]": "50.0",
-      "PerLevelStatsMultiplier_DinoTamed[7]": "50.0",
-      "PerLevelStatsMultiplier_DinoTamed[8]": "2.0"
-    }
-  };
+  const STATS_DEFAULT = { base: "", stats: {} };
 
   const statInputs = () => [...document.querySelectorAll("[data-stat]")];
 
@@ -689,7 +678,10 @@
         });
       });
       updateCounts();
-      log(`Listo. ${loaded} campos de la página rellenados y ${added} ajustes más agregados en la sección 4.\n\nCategorías y ajustes de tu servidor:\n` + summary.join("\n\n"));
+      const raw = Object.entries(settings)
+        .filter(([, o]) => o && typeof o === "object" && "BabyMatureSpeedMultiplier" in o)
+        .map(([c, o]) => `[${c}] ${JSON.stringify(o.BabyMatureSpeedMultiplier)}`);
+      log(`GUARDADO EN NITRADO:\n${raw.join("\n") || "No se encontró"}\n\nListo. ${loaded} campos de la página rellenados y ${added} ajustes más agregados en la sección 4.\n\nCategorías y ajustes de tu servidor:\n` + summary.join("\n\n"));
     } catch (err) {
       log(`Error de conexión:\n${err.message}`);
     }
@@ -715,8 +707,17 @@
           body = new URLSearchParams({ category: "general", key, value: value + '"}' });
         }
         const r = await api("/gameservers/settings", "POST", creds, body);
-        if (r.ok) { ok++; log(`✔ [${category}] ${key} = ${value}`, true); }
+        if (r.ok) { ok++; log(`✔ [${category}] ${key} = ${body instanceof URLSearchParams ? body.get("value") + "   (Form · v3)" : value}`, true); }
         else { fails.push(key); log(`✘ [${category}] ${key} (HTTP ${r.status}): ${typeof r.data === "string" ? r.data : (r.data?.message || JSON.stringify(r.data))}`, true); }
+      }
+      // Leer lo que Nitrado dejó guardado
+      if (String(config[BASE_KEY] || "").includes("PerLevelStats")) {
+        const check = await api("/gameservers", "GET", creds);
+        const all = check.data?.data?.gameserver?.settings || {};
+        const found = Object.entries(all)
+          .filter(([, o]) => o && typeof o === "object" && BASE_KEY in o)
+          .map(([c, o]) => `[${c}] ${JSON.stringify(o[BASE_KEY])}`);
+        log(`\nGUARDADO EN NITRADO:\n` + (found.join("\n") || `No se encontró (HTTP ${check.status})`), true);
       }
       log(`\nTerminado: ${ok} aplicados, ${fails.length} con error.` + (ok ? "\nReinicia el servidor para que tomen efecto." : ""), true);
     } catch (err) {
