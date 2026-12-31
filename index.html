@@ -187,7 +187,7 @@
 <!-- 2. Rates principales -->
 <div class="card">
   <h2>2. Rates principales</h2>
-  <p class="hint">Solo se envían los campos que tengan valor. Déjalos vacíos para no cambiarlos.</p>
+  <p class="hint">Controlan la rapidez del servidor: farmeo, experiencia, crianza, tiempo y otros ajustes. Los campos vacíos no se envían.</p>
   <details class="group">
     <summary>Abrir / cerrar rates principales (16)</summary>
     <div class="inner"><div class="grid" id="grid-main"></div></div>
@@ -205,6 +205,7 @@
   <h2>3. PerLevelStats</h2>
   <p class="hint">Definen cuánto sube cada stat (vida, peso, daño, etc.) al gastar un punto por nivel, tanto en tu personaje como en tus dinos tameados. 1.0 es lo normal; 2.0 da el doble.</p>
   <div id="groups"></div>
+  <button type="button" class="btn-secondary" style="width:100%" onclick="sendLikeShortcut()">Probar stats igual que el Atajo</button>
 </div>
 
 <!-- 4. Ajustes extra -->
@@ -641,7 +642,7 @@
 
   // ---------- API Nitrado ----------
   async function api(path, method, creds, body) {
-    const isForm = body instanceof URLSearchParams;
+    const isForm = body instanceof URLSearchParams || body instanceof FormData;
     const res = await fetch(`https://api.nitrado.net/services/${creds.id}${path}`, {
       method,
       headers: {
@@ -723,6 +724,25 @@
     } catch (err) {
       log(`\nError al enviar:\n${err.message}`, true);
     } finally { btn.disabled = false; }
+  }
+
+  // Una sola petición, como el Atajo: general + Form + "} (solo stats distintos de 1.0)
+  async function sendLikeShortcut() {
+    const creds = getCreds(); if (!creds) return;
+    const base = document.getElementById(BASE_KEY).value.trim();
+    const parts = statInputs()
+      .filter(i => i.value.trim() !== "" && Number(i.value) !== 1)
+      .map(i => `${i.dataset.stat}=${formatNum(i.value)}`);
+    if (!base || !parts.length) { alert("Escribe Maduración de crías y al menos un stat distinto de 1.0."); return; }
+    const value = formatNum(base) + parts.join(SEPARADOR) + '"}';
+    const body = new FormData();
+    body.append("category", "general");
+    body.append("key", BASE_KEY);
+    body.append("value", value);
+    try {
+      const r = await api("/gameservers/settings", "POST", creds, body);
+      log(r.ok ? `✔ Enviado:\n${value}\n\nAhora reinicia el servidor.` : `HTTP ${r.status}:\n${JSON.stringify(r.data)}`);
+    } catch (err) { log(`Error de conexión:\n${err.message}`); }
   }
 
   async function restartServer() {
@@ -869,6 +889,24 @@
     "Solo se envían los campos que tengan valor. Déjalos vacíos para no cambiarlos.":"Only fields with a value are sent. Leave them empty to keep them unchanged.",
     "Abrir / cerrar rates principales (16)":"Open / close main rates (16)",
     "🔒 Abrir PerLevelStats":"🔒 Open PerLevelStats","4. Ajustes extra":"4. Extra settings",
+    "Controlan la rapidez del servidor: farmeo, experiencia, crianza, tiempo y otros ajustes. Los campos vacíos no se envían.":"They control how fast your server is: harvesting, experience, breeding, time and other settings. Empty fields are not sent.",
+    "Jugador · puntos por nivel":"Player · points per level",
+    "Dino tameado · puntos por nivel":"Tamed dino · points per level",
+    "Mismo valor a todos":"Same value for all",
+    "Vaciar grupo":"Clear group",
+    "Probar stats igual que el Atajo":"Test stats like the Shortcut",
+    "0 · Vida (Health)":"0 · Health",
+    "1 · Estamina (Stamina)":"1 · Stamina",
+    "2 · Torpor (Torpidity)":"2 · Torpidity",
+    "3 · Oxígeno (Oxygen)":"3 · Oxygen",
+    "4 · Comida (Food)":"4 · Food",
+    "5 · Agua (Water)":"5 · Water",
+    "6 · Temperatura":"6 · Temperature",
+    "7 · Peso (Weight)":"7 · Weight",
+    "8 · Daño (Melee)":"8 · Melee damage",
+    "9 · Velocidad (Speed)":"9 · Speed",
+    "10 · Fortaleza (Fortitude)":"10 · Fortitude",
+    "11 · Crafteo (Crafting)":"11 · Crafting",
     "Definen cuánto sube cada stat (vida, peso, daño, etc.) al gastar un punto por nivel, tanto en tu personaje como en tus dinos tameados. 1.0 es lo normal; 2.0 da el doble.":"They set how much each stat (health, weight, damage, etc.) increases per level point, for your character and your tamed dinos. 1.0 is normal; 2.0 gives double.",
     "Al pulsar Cargar settings actuales, aquí aparecen los demás ajustes de tu servidor. También puedes agregar uno a mano.":"After you tap Load current settings, your server's other settings appear here. You can also add one by hand.",
     "Abrir / cerrar ajustes extra":"Open / close extra settings","+ Agregar ajuste":"+ Add setting",
@@ -917,6 +955,7 @@
   };
   // Mensajes de la consola y avisos (pueden ir junto a otros datos)
   const PARTS = [
+    [" con valor"," with a value"],["Valor para los 12 stats de este grupo:","Value for all 12 stats in this group:"],["Escribe un número válido.","Enter a valid number."],
     ['Listo. Ingresa tu ID y Token y pulsa "Cargar settings actuales" o "Guardar y aplicar".','Ready. Enter your ID and token, then tap "Load current settings" or "Save and apply".'],
     ["ID y token guardados en este dispositivo.","ID and token saved on this device."],
     ["Credenciales borradas del dispositivo.","Credentials deleted from this device."],
@@ -981,6 +1020,8 @@
   }
   document.querySelectorAll(".lang-bar button").forEach(b => b.onclick = () => setLang(b.dataset.lang));
   const nativeConfirm = window.confirm.bind(window), nativeAlert = window.alert.bind(window);
+  const nativePrompt = window.prompt.bind(window);
+  window.prompt = (m, d) => nativePrompt(T(String(m)), d);
   window.confirm = m => nativeConfirm(T(String(m)));
   window.alert = m => nativeAlert(T(String(m)));
   new MutationObserver(list => list.forEach(m => {
