@@ -203,7 +203,7 @@
 <!-- 3. PerLevelStats -->
 <div class="card">
   <h2>3. PerLevelStats</h2>
-  <p class="hint">Se envían pegados dentro de BabyMatureSpeedMultiplier (categoría general).</p>
+  <p class="hint">Definen cuánto sube cada stat (vida, peso, daño, etc.) al gastar un punto por nivel, tanto en tu personaje como en tus dinos tameados. 1.0 es lo normal; 2.0 da el doble.</p>
   <div id="groups"></div>
 </div>
 
@@ -445,7 +445,7 @@
   // ---------- PerLevelStats ----------
   // Texto entre cada parte del bloque. "" = todo pegado. Para una línea por ajuste usa "\n".
   const SEPARADOR = "";
-  const STATS_STORE = "ark_perlevel_v2";
+  const STATS_STORE = "ark_perlevel_v3";
   const BASE_KEY = "BabyMatureSpeedMultiplier";
   const STATS_DEFAULT = { base: "", stats: {} };
 
@@ -500,8 +500,13 @@
     try { localStorage.setItem(STATS_STORE, JSON.stringify(data)); } catch (e) {}
   }
   function restoreStats() {
-    let data = STATS_DEFAULT;
-    try { data = JSON.parse(localStorage.getItem(STATS_STORE)) || STATS_DEFAULT; } catch (e) {}
+    // La primera vez: todos los stats en 1.0 (se conserva la maduración ya guardada)
+    const data = { base: "", stats: Object.fromEntries(statInputs().map(i => [i.dataset.stat, "1.0"])) };
+    try {
+      const saved = JSON.parse(localStorage.getItem(STATS_STORE));
+      if (saved) Object.assign(data, saved);
+      else data.base = JSON.parse(localStorage.getItem("ark_perlevel_v2"))?.base || "";
+    } catch (e) {}
     document.getElementById(BASE_KEY).value = data.base || "";
     statInputs().forEach(i => i.value = (data.stats || {})[i.dataset.stat] || "");
   }
@@ -537,6 +542,7 @@
   }
   restoreStats();
   updateCounts();
+  document.getElementById("XPMultiplier").value = "1.0";
 
   // Ajustes extra (con categoria)
   function addExtra(k = "", v = "", cat = "config", auto = false) {
@@ -615,13 +621,13 @@
     if (parts.length) {
       if (BASE_KEY in config) {
         config[BASE_KEY] = [formatNum(config[BASE_KEY]), ...parts].join(SEPARADOR);
-        keyCat[BASE_KEY] = "general";
+        keyCat[BASE_KEY] = "GameUserSettings";
       } else {
         log("PerLevelStats NO se envió: falta el valor de Maduración de crías.");
         alert("Escribe un valor en Maduración de crías para poder enviar los PerLevelStats.");
       }
     } else if (BASE_KEY in config) {
-      keyCat[BASE_KEY] = "general";
+      keyCat[BASE_KEY] = "GameUserSettings";
     }
     return config;
   }
@@ -668,6 +674,10 @@
         keys.forEach(k => {
           const v = obj[k];
           if (/^PerLevelStats/i.test(k)) return;
+          if (k.toLowerCase() === "xpmultiplier") {
+            if (cat === "Gameini" && setValue("XPMultiplier", v)) loaded++;
+            return;
+          }
           keyCat[k] = cat;
           if (v !== null && typeof v === "object") return;
           if (k === BASE_KEY) { if (setValue(k, readCombined(v))) loaded++; return; }
@@ -678,10 +688,7 @@
         });
       });
       updateCounts();
-      const raw = Object.entries(settings)
-        .filter(([, o]) => o && typeof o === "object" && "BabyMatureSpeedMultiplier" in o)
-        .map(([c, o]) => `[${c}] ${JSON.stringify(o.BabyMatureSpeedMultiplier)}`);
-      log(`GUARDADO EN NITRADO:\n${raw.join("\n") || "No se encontró"}\n\nListo. ${loaded} campos de la página rellenados y ${added} ajustes más agregados en la sección 4.\n\nCategorías y ajustes de tu servidor:\n` + summary.join("\n\n"));
+      log(`Listo. ${loaded} campos de la página rellenados y ${added} ajustes más agregados en la sección 4.\n\nCategorías y ajustes de tu servidor:\n` + summary.join("\n\n"));
     } catch (err) {
       log(`Error de conexión:\n${err.message}`);
     }
@@ -701,23 +708,16 @@
     try {
       for (const [key, value] of entries) {
         const category = keyCat[key] || "config";
-        let body = { category, key, value: String(value) };
+        let body = key === "XPMultiplier"
+          ? { category: "Gameini", key: "xpmultiplier", value: String(value) }
+          : { category, key, value: String(value) };
         // Igual que el Atajo: envío tipo Form y "} al final del texto
         if (key === BASE_KEY && String(value).includes("PerLevelStats")) {
-          body = new URLSearchParams({ category: "general", key, value: value + '"}' });
+          body = new URLSearchParams({ category: "GameUserSettings", key, value: value + '"}' });
         }
         const r = await api("/gameservers/settings", "POST", creds, body);
-        if (r.ok) { ok++; log(`✔ [${category}] ${key} = ${body instanceof URLSearchParams ? body.get("value") + "   (Form · v3)" : value}`, true); }
+        if (r.ok) { ok++; log(`✔ [${body.category || body.get("category")}] ${body.key || body.get("key")} = ${body.value || body.get("value")}`, true); }
         else { fails.push(key); log(`✘ [${category}] ${key} (HTTP ${r.status}): ${typeof r.data === "string" ? r.data : (r.data?.message || JSON.stringify(r.data))}`, true); }
-      }
-      // Leer lo que Nitrado dejó guardado
-      if (String(config[BASE_KEY] || "").includes("PerLevelStats")) {
-        const check = await api("/gameservers", "GET", creds);
-        const all = check.data?.data?.gameserver?.settings || {};
-        const found = Object.entries(all)
-          .filter(([, o]) => o && typeof o === "object" && BASE_KEY in o)
-          .map(([c, o]) => `[${c}] ${JSON.stringify(o[BASE_KEY])}`);
-        log(`\nGUARDADO EN NITRADO:\n` + (found.join("\n") || `No se encontró (HTTP ${check.status})`), true);
       }
       log(`\nTerminado: ${ok} aplicados, ${fails.length} con error.` + (ok ? "\nReinicia el servidor para que tomen efecto." : ""), true);
     } catch (err) {
@@ -869,6 +869,7 @@
     "Solo se envían los campos que tengan valor. Déjalos vacíos para no cambiarlos.":"Only fields with a value are sent. Leave them empty to keep them unchanged.",
     "Abrir / cerrar rates principales (16)":"Open / close main rates (16)",
     "🔒 Abrir PerLevelStats":"🔒 Open PerLevelStats","4. Ajustes extra":"4. Extra settings",
+    "Definen cuánto sube cada stat (vida, peso, daño, etc.) al gastar un punto por nivel, tanto en tu personaje como en tus dinos tameados. 1.0 es lo normal; 2.0 da el doble.":"They set how much each stat (health, weight, damage, etc.) increases per level point, for your character and your tamed dinos. 1.0 is normal; 2.0 gives double.",
     "Al pulsar Cargar settings actuales, aquí aparecen los demás ajustes de tu servidor. También puedes agregar uno a mano.":"After you tap Load current settings, your server's other settings appear here. You can also add one by hand.",
     "Abrir / cerrar ajustes extra":"Open / close extra settings","+ Agregar ajuste":"+ Add setting",
     "Nombre del ajuste":"Setting name","Valor":"Value","Categoría":"Category","Eliminar":"Remove",
