@@ -207,10 +207,8 @@
 <div class="card">
   <h2>3. PerLevelStats</h2>
   <p class="hint">Definen cuánto sube cada stat (vida, peso, daño, etc.) al gastar un punto por nivel, tanto en tu personaje como en tus dinos tameados. 1.0 es lo normal; 2.0 da el doble.</p>
-  <div id="statsLock" style="text-align:center">
-    <div style="font-size:48px" aria-hidden="true">🔒</div>
-    <h3 style="color:var(--gold);margin:6px 0">Opción premium</h3>
-    <p>Si desea adquirir la opción premium, escriba al DM de <b>wzsa aleman</b> o abra un ticket en el servidor.</p>
+  <div id="statsLock">
+    <button type="button" class="btn-secondary" style="width:100%" onclick="togglePremium(true)">🔒 Abrir PerLevelStats</button>
   </div>
   <div id="statsContent" hidden>
   <div id="groups"></div>
@@ -236,7 +234,7 @@
 <!-- 5. Vista previa -->
 <div class="card">
   <h2>5. Vista previa (formato .ini)</h2>
-  <p class="hint">Útil para copiar a MacroDroid o pegarlo a mano en GameUserSettings.ini.</p>
+  <p class="hint">Acá se ven todas las configuraciones que aplicaste en formato .ini, útil por si quieres ponerlas directamente en GameUserSettings.ini en Nitrado.</p>
   <textarea id="preview" readonly placeholder="Pulsa 'Generar'"></textarea>
   <div class="btn-row">
     <button class="btn-secondary" onclick="generatePreview()">Generar</button>
@@ -257,12 +255,25 @@
 
 <div class="footer">by: wzsa aleman</div>
 
+<!-- Confirmar reinicio -->
+<div class="help-overlay" id="restartOverlay" onclick="if(event.target===this)answerRestart(false)">
+  <div class="help-sheet" role="dialog" aria-modal="true" aria-label="Advertencia" style="text-align:center">
+    <div style="font-size:44px" aria-hidden="true">⚠️</div>
+    <h2 style="color:var(--gold);margin:6px 0 10px">Advertencia</h2>
+    <p>Al pulsar reiniciar, tu servidor se reiniciará automáticamente. Si aún no aplicaste cambios, el reinicio no afectará en nada a tu servidor.</p>
+    <div class="btn-row">
+      <button type="button" class="btn-secondary" onclick="answerRestart(false)">Cancelar</button>
+      <button type="button" class="btn-purple" onclick="answerRestart(true)">Reiniciar</button>
+    </div>
+  </div>
+</div>
+
 <!-- Aviso premium -->
 <div class="help-overlay" id="premiumOverlay" onclick="if(event.target===this)togglePremium(false)">
   <div class="help-sheet" role="dialog" aria-modal="true" aria-label="Opción premium" style="text-align:center">
     <div style="font-size:2.6rem">🔒</div>
     <h2 style="color:var(--gold);margin:6px 0 10px">Opción premium</h2>
-    <p>Para continuar usted debe tener una cuenta premium para entrar a este apartado. Si desea comprar, escriba al DM de <b>wzsa aleman</b>.</p>
+    <p>Para continuar usted debe tener una cuenta premium para entrar a este apartado. Si desea comprar, escriba al DM de <b>wzsa aleman</b> o abra un ticket en el servidor.</p>
     <div class="btn-row"><button type="button" class="btn-warn" onclick="togglePremium(false)">Cerrar</button></div>
   </div>
 </div>
@@ -775,9 +786,22 @@
     } catch (err) { log(`Error de conexión:\n${err.message}`); }
   }
 
+  let restartAnswer = null;
+  function askRestart() {
+    document.getElementById("restartOverlay").classList.add("open");
+    document.body.style.overflow = "hidden";
+    return new Promise(res => restartAnswer = res);
+  }
+  function answerRestart(ok) {
+    document.getElementById("restartOverlay").classList.remove("open");
+    document.body.style.overflow = "";
+    if (restartAnswer) restartAnswer(ok);
+    restartAnswer = null;
+  }
+
   async function restartServer() {
     const creds = getCreds(); if (!creds) return;
-    if (!confirm("¿Reiniciar el servidor ahora?")) return;
+    if (!(await askRestart())) return;
     log("Reiniciando servidor...");
     try {
       const r = await api("/gameservers/restart", "POST", creds, { message: "Reinicio para aplicar rates", restart_message: "Reinicio para aplicar rates" });
@@ -821,7 +845,7 @@
     document.getElementById("premiumOverlay").classList.toggle("open", open);
     document.body.style.overflow = open ? "hidden" : "";
   }
-  document.addEventListener("keydown", e => { if (e.key === "Escape") { toggleHelp(false); togglePremium(false); } });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") { toggleHelp(false); togglePremium(false); answerRestart(false); } });
 </script>
 
 <script>
@@ -946,10 +970,10 @@
     "Abrir / cerrar ajustes extra":"Open / close extra settings","+ Agregar ajuste":"+ Add setting",
     "Nombre del ajuste":"Setting name","Valor":"Value","Categoría":"Category","Eliminar":"Remove",
     "5. Vista previa (formato .ini)":"5. Preview (.ini format)",
-    "Útil para copiar a MacroDroid o pegarlo a mano en GameUserSettings.ini.":"Useful for copying to MacroDroid or pasting by hand into GameUserSettings.ini.",
+    "Acá se ven todas las configuraciones que aplicaste en formato .ini, útil por si quieres ponerlas directamente en GameUserSettings.ini en Nitrado.":"Here you can see your settings in .ini format, handy if you want to put them directly into GameUserSettings.ini on Nitrado.",
     "Pulsa 'Generar'":"Tap 'Generate'","Generar":"Generate","Copiar":"Copy","Vaciar todos los campos":"Clear all fields",
     "6. Respuesta de la API / Consola":"6. API response / Console","6. Reiniciar servidor":"6. Restart server","Guardar cambios":"Save changes","Guardar datos del dispositivo":"Save device data","Después de configurar tus custom rates a tu elección, pulsa “Guardar cambios” (sección 2) y luego “Reiniciar servidor para aplicar”. Espera 2 minutos y tu servidor ya estará listo con tus custom rates.":"After setting your custom rates, tap “Save changes and apply” and then “Restart server to apply”. Wait 2 minutes and your server will be ready with your custom rates.","Ojo: si vuelves a apretar Cargar settings actuales después de configurar tus custom rates y antes de guardarlos, se reemplazarán por los de tu servidor y perderás los cambios.":"Warning: if you tap Load current settings again after setting your custom rates and before saving them, they will be replaced with your server’s values and you will lose your changes.","Guardar cambios y aplicar":"Save changes and apply","Reiniciar servidor para aplicar":"Restart server to apply","Aprieta este botón para cargar tus settings actuales. Al acabar de configurar tus rates a tu gusto, ve a la opción 6 para guardar y aplicar tus settings, y reinicia el servidor para que se apliquen.":"Tap this button to load your current settings. When you finish setting your rates, go to option 6 to save and apply them, then restart the server so they take effect.","Borrar datos del dispositivo":"Delete data from device","Reiniciar servidor para aplicar ajustes":"Restart server to apply settings","Sin cambio":"No change",
-    "Opción premium":"Premium option","Cerrar":"Close","Ayuda":"Help",
+    "Opción premium":"Premium option","🔒 Abrir PerLevelStats":"🔒 Open PerLevelStats","o abra un ticket en el servidor.":"or open a ticket on the server.","Advertencia":"Warning","Cancelar":"Cancel","Reiniciar":"Restart","Al pulsar reiniciar, tu servidor se reiniciará automáticamente. Si aún no aplicaste cambios, el reinicio no afectará en nada a tu servidor.":"When you tap Restart, your server restarts automatically. If you have not applied any changes, the restart will not affect your server settings.","Cerrar":"Close","Ayuda":"Help",
     "Para continuar usted debe tener una cuenta premium para entrar a este apartado. Si desea comprar, escriba al DM de":"You need a premium account to enter this section. To buy one, send a DM to",
     "7. Administrar usuarios":"7. Manage users","Usuarios con acceso:":"Users with access:",
     "Conexión con GitHub (guardado automático)":"GitHub connection (automatic saving)",
