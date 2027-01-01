@@ -151,6 +151,22 @@
   button:hover, details.group > summary:hover { filter:brightness(1.12); }
   button:focus-visible, summary:focus-visible { outline:2px solid #FFD27D; outline-offset:2px; }
   #restartOverlay .help-sheet { border:1.5px solid #C95B5B; border-top:5px solid #E5A93C; }
+  #mvOverlay { display:none; position:fixed; inset:0; z-index:9999; background:rgba(0,0,0,.78); padding:16px; overflow:auto; }
+  #mvOverlay.open { display:flex; }
+  .mv-card { margin:auto; width:100%; max-width:380px; text-align:center; background:#111a16; border:1px solid #3A423D;
+             border-top:5px solid #E5A93C; border-radius:24px; padding:22px 18px 18px; }
+  .mv-card svg { width:40px; height:40px; fill:none; stroke:#e2b865; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  .mv-card h3 { margin:10px 0; font-size:1.35rem; color:#e2b865; }
+  .mv-card p { margin:0; color:#e8ece6; white-space:pre-line; }
+  #calcRes { white-space:pre-line; margin-top:12px; border:1px solid var(--border); border-radius:14px; padding:12px; }
+  .mv-card p.mv-extra { color:#9db0a4; }
+  #mvInput { width:100%; margin-top:16px; padding:14px; text-align:center; font-size:1.05rem; color:#e8ece6;
+             background:#0D100E; border:2px solid #E5A93C; border-radius:18px; outline:none; }
+  #mvInput:focus { box-shadow:0 0 0 3px rgba(229,169,60,.28); }
+  #mvError { color:#ff9b91; font-size:.85rem; min-height:1.3em; margin:4px 0; }
+  #mvInput[hidden], #mvCancelar[hidden] { display:none; }
+  .mv-botones { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:12px; }
+  .mv-botones button { min-width:0; padding:14px 8px; border-radius:18px; }
 </style>
 <script>
   // Conexión con Supabase (datos públicos)
@@ -224,7 +240,6 @@
     <button id="btnLoad" class="btn-blue" onclick="loadSettings()">Cargar settings actuales</button>
     <button class="btn-purple" onclick="restartServer()">Reiniciar servidor para aplicar</button>
   </div>
-  <div class="note">* Los cambios se aplican al reiniciar. Si ves "Failed to fetch", puede ser CORS o token inválido (mira la consola abajo).</div>
 </div>
 
 <!-- 2. Rates principales -->
@@ -235,14 +250,23 @@
     <summary>Abrir / cerrar rates principales (16)</summary>
     <div class="inner">
       <div class="btn-row" style="margin:0 0 12px">
-        <button type="button" class="btn-secondary" onclick="mismoValor(CLAVES_SUBEN,'Valor de farmeo (más alto = aumenta):')">Mismo valor de farmeo</button>
-        <button type="button" class="btn-secondary" onclick="mismoValor(CLAVES_INTERVALO,'Valor de intervalo (más bajo = más rápido):')">Mismo valor de intervalo</button>
+        <button type="button" class="btn-secondary" onclick="abrirMismoValor('farmeo')">Mismo valor de farmeo</button>
+        <button type="button" class="btn-secondary" onclick="abrirMismoValor('tiempos')">Mismo valor de intervalo</button>
       </div>
       <div class="grid" id="grid-main"></div></div>
   </details>
   <div class="btn-row">
     <button id="btnApply" class="b-gold" onclick="saveSettings()">Guardar cambios</button>
   </div>
+</div>
+
+<!-- Calculadora de crianza -->
+<div class="card">
+  <h2>Calculadora de crianza</h2>
+  <div class="field"><label for="calcDino">Criatura</label>
+    <select id="calcDino"><option value="17999,333333">Rex</option><option value="7199,133333">Raptor</option><option value="10587,196078">Argentavis</option><option value="9473,175439">Ankylosaurus</option></select></div>
+  <div id="calcRes" aria-live="polite"></div>
+  <p class="hint">Usa los rates que están escritos arriba (vacío = 1). Tiempos base de ARK: Survival Evolved.</p>
 </div>
 
 <!-- 3. PerLevelStats -->
@@ -437,6 +461,20 @@
 
 </div><!-- /app -->
 
+<div id="mvOverlay" onclick="if(event.target===this) cerrarMismoValor()">
+  <div class="mv-card" role="dialog" aria-modal="true" aria-labelledby="mvTitulo">
+    <svg id="mvIcono" viewBox="0 0 24 24" aria-hidden="true"></svg>
+    <h3 id="mvTitulo"></h3>
+    <p id="mvTexto"></p>
+    <p id="mvExtra" class="mv-extra"></p>
+    <input id="mvInput" type="text" inputmode="decimal" autocomplete="off" aria-label="Valor" onkeydown="if(event.key==='Enter') aceptarDialogo()">
+    <div id="mvError" role="alert"></div>
+    <div class="mv-botones">
+      <button id="mvCancelar" type="button" class="btn-secondary" onclick="cerrarMismoValor()">Cancelar</button>
+      <button id="mvOk" type="button" class="b-gold" onclick="aceptarDialogo()">Aplicar a todos</button>
+    </div>
+  </div>
+</div>
 <script>
   // ---------- Definición de campos ----------
   const MAIN_FIELDS = [
@@ -542,14 +580,16 @@
     actions.className = "group-actions";
     const fill = document.createElement("button");
     fill.type = "button"; fill.className = "btn-secondary"; fill.textContent = "Mismo valor a todos";
-    fill.onclick = () => {
-      const v = prompt("Valor para los 12 stats de este grupo:");
-      if (v === null || v.trim() === "") return;
-      const n = v.trim().replace(",", ".");
-      if (!(Number(n) >= 0)) { alert("Escribe un número válido."); return; }
-      document.querySelectorAll(`[data-group="${g.prefix}"]`).forEach(i => i.value = n);
-      updateCounts();
-    };
+    fill.onclick = () => dialogo({
+      icono: ICONO_STATS, titulo: "Iguala tus stats", texto: "Valor para los 12 stats de este grupo.",
+      ejemplo: "Ej: 2", ok: "Aplicar a todos",
+      accion: v => {
+        const n = v.replace(",", ".");
+        if (!v || !(Number(n) >= 0)) return "Escribe un número válido.";
+        document.querySelectorAll(`[data-group="${g.prefix}"]`).forEach(i => i.value = n);
+        updateCounts();
+      }
+    });
     const clear = document.createElement("button");
     clear.type = "button"; clear.className = "btn-secondary"; clear.textContent = "Vaciar grupo";
     clear.onclick = () => {
@@ -692,7 +732,7 @@
     if ("CropGrowthSpeedMultiplier" in config && !(crop >= 0.25 && crop <= 5)) {
       delete config.CropGrowthSpeedMultiplier;
       log("Crecimiento de cultivos debe estar entre 0.25 y 5. No se envió.");
-      alert("Crecimiento de cultivos debe estar entre 0.25 y 5.");
+      aviso("Crecimiento de cultivos debe estar entre 0.25 y 5.");
     }
     // PerLevelStats van dentro de BabyMatureSpeedMultiplier
     const parts = buildStatsParts();
@@ -702,7 +742,7 @@
         keyCat[BASE_KEY] = "GameUserSettings";
       } else {
         log("PerLevelStats NO se envió: falta el valor de Maduración de crías.");
-        alert("Escribe un valor en Maduración de crías para poder enviar los PerLevelStats.");
+        aviso("Escribe un valor en Maduración de crías para poder enviar los PerLevelStats.");
       }
     } else if (BASE_KEY in config) {
       keyCat[BASE_KEY] = "GameUserSettings";
@@ -785,6 +825,7 @@
     const entries = Object.entries(config);
     if (!entries.length) { log("No escribiste ningún valor para enviar."); return; }
 
+    if (!(await confirmarCambios(config, g.data?.data?.gameserver?.settings || {}))) return;
     const btn = document.getElementById("btnApply");
     btn.disabled = true;
     log(`Enviando ${entries.length} ajustes (uno por uno)...`);
@@ -820,7 +861,7 @@
     const parts = statInputs()
       .filter(i => i.value.trim() !== "" && Number(i.value) !== 1)
       .map(i => `${i.dataset.stat}=${formatNum(i.value)}`);
-    if (!base || !parts.length) { alert("Escribe Maduración de crías y al menos un stat distinto de 1.0."); return; }
+    if (!base || !parts.length) { aviso("Escribe Maduración de crías y al menos un stat distinto de 1.0."); return; }
     const value = [base, ...parts].join(SEPARADOR);
     const body = new FormData();
     body.append("category", "general");
@@ -840,7 +881,7 @@
     const parts = statInputs()
       .filter(i => i.value.trim() !== "" && Number(i.value) !== 1)
       .map(i => `${i.dataset.stat}=${formatNum(i.value)}`);
-    if (!farm || !baby || !parts.length) { alert("Completa Farmeo, Maduración de crías y al menos un stat distinto de 1.0."); return; }
+    if (!farm || !baby || !parts.length) { aviso("Completa Farmeo, Maduración de crías y al menos un stat distinto de 1.0."); return; }
     const value = [farm + parts.join(""), "PlayerCharacterFoodDrainMultiplier=0.0", "PlayerCharacterWaterDrainMultiplier=0.0"].join("\r\n");
     try {
       // Maduración queda sin stats para no mezclar las dos pruebas
@@ -892,10 +933,14 @@
     catch { t.select(); document.execCommand("copy"); log("Copiado."); }
   }
   function clearAllFields() {
-    if (!confirm("¿Vaciar todos los campos?")) return;
-    document.querySelectorAll("[data-key], [data-stat]").forEach(i => i.value = "");
-    document.getElementById("extras").innerHTML = "";
-    updateCounts();
+    dialogo({
+      icono: ICONO_BORRAR, titulo: "¿Vaciar todos los campos?", texto: "Se borrará lo que escribiste en esta página.",
+      ok: "Vaciar", accion: () => {
+        document.querySelectorAll("[data-key], [data-stat]").forEach(i => i.value = "");
+        document.getElementById("extras").innerHTML = "";
+        updateCounts();
+      }
+    });
   }
 
   // Contador de ajustes extra
@@ -974,19 +1019,99 @@
   // ---------- Mismo valor ----------
   const CLAVES_SUBEN = ["CropGrowthSpeedMultiplier", "HarvestAmountMultiplier", "XPMultiplier", "EggHatchSpeedMultiplier", "BabyMatureSpeedMultiplier", "BabyImprintingSpeedScale", "NightTimeSpeedScale", "PerPlatformMaxStructuresMultiplier", "TekSupplyDropWeightMultiplier", "PVX_Clock_SpeedMultiplier"];
   const CLAVES_INTERVALO = ["ResourcesRespawnPeriodMultiplier", "MatingIntervalMultiplier", "DayTimeSpeedScale", "FlyerDamageBuffMaxSpeed"];
-  function mismoValor(claves, mensaje) {
-    const v = prompt(mensaje);
-    if (v === null) return;
-    const n = Number(v.trim().replace(",", "."));
-    if (!v.trim() || !(n > 0)) { alert("Escribe un número mayor que 0."); return; }
-    claves.forEach(k => {
-      const i = document.getElementById(k);
-      if (!i) return;
-      i.value = i.max ? Math.min(n, Number(i.max)) : n;
-      i.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-    updateCounts();
+  const MV = {
+    farmeo: { claves: CLAVES_SUBEN, titulo: "Potencia tu farmeo", ejemplo: "Ej: 3",
+      texto: "Elige un multiplicador y se aplicará a farmeo, experiencia, crianza y más. Entre más alto, mayor el rate.",
+      extra: "Crecimiento de cultivos llega máximo a 5.",
+      icono: '<path d="M12 21c-3-2-4.500-5-4.500-8.500C7.500 9 9.500 6 12 4c2.500 2 4.500 5 4.500 8.500S15 19 12 21z"/><path d="M12 21C6.500 21 3 17 3 11c3 0 5 1 6.500 3M12 21c5.500 0 9-4 9-10-3 0-5 1-6.500 3"/>' },
+    tiempos: { claves: CLAVES_INTERVALO, titulo: "Ajusta tus tiempos", ejemplo: "Ej: 0.5",
+      texto: "Con un valor más bajo, los recursos reaparecen y tus criaturas se aparean antes.",
+      extra: "También alarga el día y frena más a los voladores dañados.",
+      icono: '<path d="M5 3h14M5 21h14M7 3v3c0 3 5 4 5 6s-5 3-5 6v3M17 3v3c0 3-5 4-5 6s5 3 5 6v3"/>' }
+  };
+  let mvActual = null;
+  const mv = id => document.getElementById(id);
+  const ICONO_AVISO = '<path d="M12 3 2 21h20zM12 10v5M12 18v.100"/>';
+  const ICONO_BORRAR = '<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/>';
+  const ICONO_STATS = '<path d="M4 20V11M12 20V4M20 20v-6"/>';
+  // o.accion recibe el texto escrito; si devuelve un mensaje, se muestra como error
+  function dialogo(o) {
+    mvActual = o;
+    mv("mvIcono").innerHTML = o.icono;
+    mv("mvTitulo").textContent = o.titulo;
+    mv("mvTexto").textContent = o.texto;
+    mv("mvExtra").textContent = o.extra || "";
+    mv("mvInput").hidden = !o.ejemplo;
+    mv("mvInput").placeholder = o.ejemplo || "";
+    mv("mvInput").value = "";
+    mv("mvError").textContent = "";
+    mv("mvCancelar").hidden = !o.accion;
+    mv("mvOk").textContent = o.ok || "Entendido";
+    mv("mvOverlay").classList.add("open");
+    document.body.style.overflow = "hidden";
+    (o.ejemplo ? mv("mvInput") : mv("mvOk")).focus();
   }
+  function aviso(texto) { dialogo({ icono: ICONO_AVISO, titulo: "Revisa esto", texto }); }
+  function cerrarMismoValor() {
+    mv("mvOverlay").classList.remove("open");
+    document.body.style.overflow = "";
+    const fin = mvActual && mvActual.alCerrar;
+    if (fin) { mvActual.alCerrar = null; fin(); }
+  }
+  function confirmarCambios(config, settings) {
+    const lineas = [];
+    Object.entries(config).forEach(([k, v]) => {
+      const cat = k === "XPMultiplier" ? "Gameini" : keyCat[k];
+      const antes = k === "XPMultiplier" ? settings.Gameini?.xpmultiplier : settings[cat]?.[k];
+      const a = String(antes ?? "").trim(), d = String(v).trim();
+      if (a.toLowerCase() === d.toLowerCase() || (a && Number(a) === Number(d))) return;
+      const nombre = document.getElementById(k)?.closest(".field")?.querySelector("label")?.textContent.trim() || k;
+      lineas.push(d.length > 20 || a.length > 20 ? `${nombre}: actualizado` : `${nombre}: ${a || "sin valor"} → ${d}`);
+    });
+    return new Promise(resolver => {
+      let si = false;
+      dialogo({ icono: ICONO_STATS, titulo: "Resumen de cambios",
+        texto: lineas.join("\n") || "Ningún valor es distinto al de tu servidor.",
+        extra: "Después reinicia el servidor para aplicarlos.", ok: "Guardar",
+        accion: () => { si = true; }, alCerrar: () => resolver(si) });
+    });
+  }
+  function aceptarDialogo() {
+    const error = mvActual.accion && mvActual.accion(mv("mvInput").value.trim());
+    if (error) { mv("mvError").textContent = error; return; }
+    cerrarMismoValor();
+  }
+  function abrirMismoValor(tipo) {
+    const m = MV[tipo];
+    dialogo({ ...m, ok: "Aplicar a todos", accion: v => {
+      const n = Number(v.replace(",", "."));
+      if (!v || !(n > 0) || !isFinite(n)) return "Escribe un número mayor que 0.";
+      m.claves.forEach(k => {
+        const i = document.getElementById(k);
+        if (!i) return;
+        i.value = i.max ? Math.min(n, Number(i.max)) : n;
+        i.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      updateCounts();
+    } });
+  }
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && mv("mvOverlay").classList.contains("open")) cerrarMismoValor(); });
+
+  // ---------- Calculadora de crianza ----------
+  function calcularCrianza() {
+    const rate = id => { const n = Number((document.getElementById(id)?.value || "").replace(",", ".")); return n > 0 ? n : 1; };
+    const t = seg => { const m = Math.max(1, Math.round(seg / 60)); const d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60);
+      return [d && d + " d", h && h + " h", m % 60 && m % 60 + " min"].filter(Boolean).join(" "); };
+    const [huevo, madurar] = document.getElementById("calcDino").value.split(",").map(Number);
+    const ap = rate("MatingIntervalMultiplier");
+    document.getElementById("calcRes").textContent =
+      `Eclosión: ${t(huevo / rate("EggHatchSpeedMultiplier"))}\nMaduración: ${t(madurar / rate("BabyMatureSpeedMultiplier"))}\nVolver a aparear: ${t(64800 * ap)} a ${t(172800 * ap)}`;
+  }
+  document.addEventListener("input", calcularCrianza);
+  document.addEventListener("change", calcularCrianza);
+  const updateBase = updateCounts;
+  updateCounts = function () { updateBase(); calcularCrianza(); };
+  calcularCrianza();
 
   // ---------- Ayuda ----------
   function toggleHelp(open) {
@@ -1086,7 +1211,7 @@
 <script>
 // ---------- Idioma (español / inglés) ----------
 (function () {
-  const EXACT = {"Mi perfil": "My profile", "6. Estado del servidor": "6. Server status", "7. Respuesta de la API / Consola": "7. API response / Console", "Sin ID y token conectados": "No ID and token connected", "Conectado": "Online", "Reiniciando": "Restarting", "Apagado": "Offline", "Sin conexión": "No connection", "No se pudo conectar. Revisa tu ID y token": "Couldn't connect. Check your ID and token", "Conectado con Discord": "Connected with Discord", "Usuario:": "User:", "Cuenta creada en:": "Account created:", "Servidor:": "Server:", "Gratis": "Free", "⭐ Obtener premium": "⭐ Get premium", "Información premium": "Premium info", "Desbloqueas nuevas opciones": "Unlock new options", "Actualizaciones antes": "Earlier updates", "Más atención en ajustes y errores": "Priority help with settings and bugs", "Perfil dorado": "Golden profile", "Cerrar": "Close", "Mismo valor de farmeo": "Same farming value", "Mismo valor de intervalo": "Same interval value", "Valor de farmeo (más alto = aumenta):": "Farming value (higher = more):", "Valor de intervalo (más bajo = más rápido):": "Interval value (lower = faster):", "Escribe un número mayor que 0.": "Enter a number greater than 0.",
+  const EXACT = {"Resumen de cambios": "Change summary", "Guardar": "Save", "Después reinicia el servidor para aplicarlos.": "Then restart the server to apply them.", "Calculadora de crianza": "Breeding calculator", "Criatura": "Creature", "Revisa esto": "Check this", "Entendido": "Got it", "Iguala tus stats": "Even out your stats", "Valor para los 12 stats de este grupo.": "Value for all 12 stats in this group.", "Ej: 2": "E.g. 2", "Escribe un número válido.": "Enter a valid number.", "¿Vaciar todos los campos?": "Clear all fields?", "Se borrará lo que escribiste en esta página.": "What you typed on this page will be erased.", "Vaciar": "Clear", "Crecimiento de cultivos debe estar entre 0.25 y 5.": "Crop growth must be between 0.25 and 5.", "Escribe un valor en Maduración de crías para poder enviar los PerLevelStats.": "Enter a Baby maturation value to send PerLevelStats.", "Escribe Maduración de crías y al menos un stat distinto de 1.0.": "Enter Baby maturation and at least one stat other than 1.0.", "Completa Farmeo, Maduración de crías y al menos un stat distinto de 1.0.": "Fill in Harvesting, Baby maturation and at least one stat other than 1.0.", "Potencia tu farmeo": "Boost your harvesting", "Ajusta tus tiempos": "Tune your timers", "Elige un multiplicador y se aplicará a farmeo, experiencia, crianza y más. Entre más alto, mayor el rate.": "Pick a multiplier and it applies to harvesting, experience, breeding and more. Higher means a higher rate.", "Crecimiento de cultivos llega máximo a 5.": "Crop growth maxes out at 5.", "Con un valor más bajo, los recursos reaparecen y tus criaturas se aparean antes.": "With a lower value, resources respawn and your creatures mate sooner.", "También alarga el día y frena más a los voladores dañados.": "It also makes days longer and slows damaged flyers more.", "Ej: 3": "E.g. 3", "Ej: 0.5": "E.g. 0.5", "Aplicar a todos": "Apply to all", "Escribe un número mayor que 0.": "Enter a number greater than 0.", "Mi perfil": "My profile", "6. Estado del servidor": "6. Server status", "7. Respuesta de la API / Consola": "7. API response / Console", "Sin ID y token conectados": "No ID and token connected", "Conectado": "Online", "Reiniciando": "Restarting", "Apagado": "Offline", "Sin conexión": "No connection", "No se pudo conectar. Revisa tu ID y token": "Couldn't connect. Check your ID and token", "Conectado con Discord": "Connected with Discord", "Usuario:": "User:", "Cuenta creada en:": "Account created:", "Servidor:": "Server:", "Gratis": "Free", "⭐ Obtener premium": "⭐ Get premium", "Información premium": "Premium info", "Desbloqueas nuevas opciones": "Unlock new options", "Actualizaciones antes": "Earlier updates", "Más atención en ajustes y errores": "Priority help with settings and bugs", "Perfil dorado": "Golden profile", "Cerrar": "Close", "Mismo valor de farmeo": "Same farming value", "Mismo valor de intervalo": "Same interval value", "Valor de farmeo (más alto = aumenta):": "Farming value (higher = more):", "Valor de intervalo (más bajo = más rápido):": "Interval value (lower = faster):", "Escribe un número mayor que 0.": "Enter a number greater than 0.",
     "Acceso al panel":"Panel access","Usuario":"Username","Contraseña":"Password","Ver":"Show","Ocultar":"Hide",
     "Mantener sesión en este dispositivo":"Keep me signed in on this device","Entrar":"Sign in",
     "Enviarme mi acceso":"Send me my access","Entrar con Discord":"Sign in with Discord",
