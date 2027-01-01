@@ -774,6 +774,16 @@
     return { ok: res.ok, status: res.status, data };
   }
 
+  // PerLevelStats pasan por Supabase, que comprueba si eres premium
+  async function enviarStats(creds, valor) {
+    const r = await window.sbClient.functions.invoke("acceso",
+      { body: { accion: "stats", nitrado_id: creds.id, nitrado_token: creds.token, valor } });
+    if (!r.error) return { ok: r.data.ok, status: r.data.status, data: r.data.mensaje };
+    let detalle = null;
+    try { detalle = await r.error.context.json(); } catch (e) {}
+    return { ok: false, status: r.error.context?.status || 0, data: detalle?.error || r.error.message };
+  }
+
   async function loadSettings() {
     const creds = getCreds(); if (!creds) return;
     log("Consultando settings actuales en Nitrado...");
@@ -846,7 +856,9 @@
           body.append("key", key);
           body.append("value", value);
         }
-        const r = await api("/gameservers/settings", "POST", creds, body);
+        const r = key === BASE_KEY && String(value).includes("PerLevelStats")
+          ? await enviarStats(creds, value)
+          : await api("/gameservers/settings", "POST", creds, body);
         if (r.ok) { ok++; log(`✔ [${body.category || body.get("category")}] ${body.key || body.get("key")} = ${body.value || body.get("value")}`, true); }
         else { fails.push(key); log(`✘ [${category}] ${key} (HTTP ${r.status}): ${typeof r.data === "string" ? r.data : (r.data?.message || JSON.stringify(r.data))}`, true); }
       }
@@ -865,12 +877,8 @@
       .map(i => `${i.dataset.stat}=${formatNum(i.value)}`);
     if (!base || !parts.length) { aviso("Escribe Maduración de crías y al menos un stat distinto de 1.0."); return; }
     const value = [base, ...parts].join(SEPARADOR);
-    const body = new FormData();
-    body.append("category", "general");
-    body.append("key", BASE_KEY);
-    body.append("value", value);
     try {
-      const r = await api("/gameservers/settings", "POST", creds, body);
+      const r = await enviarStats(creds, value);
       log(r.ok ? `✔ Enviado:\n${value}\n\nAhora reinicia el servidor.` : `HTTP ${r.status}:\n${JSON.stringify(r.data)}`);
     } catch (err) { log(`Error de conexión:\n${err.message}`); }
   }
