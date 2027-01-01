@@ -116,6 +116,20 @@
   .logo { display:block; width:130px; height:130px; margin:8px auto; border-radius:28px; border:1px solid var(--border); }
   button.btn-blue { background:linear-gradient(#4a82c4,#2b5890); border-color:#6a9bd4; color:#fff; }
   button.btn-purple { background:linear-gradient(#8a62b8,#5d3d87); border-color:#a580cc; color:#fff; }
+  #app { position:relative; }
+  .perfil-fab { position:absolute; top:0; right:10px; flex:none; min-width:0; width:44px; height:44px; padding:0; border-radius:50%;
+    background:#5865F2 center/cover; color:#fff; font-weight:800; font-size:1.1rem; border:3px solid #52665a; }
+  .perfil-fab.premium, .perfil.premium, .perfil.premium .avatar { border-color:var(--gold); }
+  .perfil { border:1px solid #52665a; border-left-width:6px; }
+  .perfil .cab { display:flex; gap:12px; align-items:center; }
+  .perfil .avatar { width:62px; height:62px; flex:none; border-radius:50%; background:#5865F2 center/cover; border:3px solid #52665a;
+    display:flex; align-items:center; justify-content:center; font-size:1.6rem; font-weight:800; color:#fff; }
+  .perfil .fila { display:flex; justify-content:space-between; gap:10px; padding:9px 0; border-bottom:1px solid var(--border); }
+  .perfil .fila span { color:var(--muted); }
+  .perfil ul { border:1px solid var(--gold); border-radius:14px; padding:10px 12px 10px 28px; margin-top:10px; }
+  .estado { display:flex; align-items:center; gap:12px; font-weight:700; }
+  .punto { width:16px; height:16px; flex:none; border-radius:50%; background:var(--c,#8a8f8c); box-shadow:0 0 10px var(--c,#8a8f8c); animation:parpadeo 1.2s ease-in-out infinite; }
+  @keyframes parpadeo { 50% { opacity:.25; } }
 </style>
 <script>
   // Conexión con Supabase (datos públicos)
@@ -162,6 +176,8 @@
   <button type="button" data-lang="en">🇺🇸 English</button>
 </div>
 
+<button type="button" class="perfil-fab" id="perfilBtn" aria-label="Mi perfil" onclick="togglePerfil(true)"></button>
+
 <div class="byline">by: wzsa aleman</div>
 <h1>ARK Mobile · Nitrado Panel</h1>
 <div class="subtitle">SURVIVAL CONFIGURATION · Rates y PerLevelStats</div>
@@ -196,7 +212,12 @@
   <p class="hint">Controlan la rapidez del servidor: farmeo, experiencia, crianza, tiempo y otros ajustes. Los campos vacíos no se envían.</p>
   <details class="group">
     <summary>Abrir / cerrar rates principales (16)</summary>
-    <div class="inner"><div class="grid" id="grid-main"></div></div>
+    <div class="inner">
+      <div class="btn-row" style="margin:0 0 12px">
+        <button type="button" class="btn-secondary" onclick="mismoValor(CLAVES_SUBEN,'Valor de farmeo (más alto = aumenta):')">Mismo valor de farmeo</button>
+        <button type="button" class="btn-secondary" onclick="mismoValor(CLAVES_INTERVALO,'Valor de intervalo (más bajo = más rápido):')">Mismo valor de intervalo</button>
+      </div>
+      <div class="grid" id="grid-main"></div></div>
   </details>
   <div class="btn-row">
     <button id="btnApply" class="btn-success" onclick="saveSettings()">Guardar cambios</button>
@@ -243,9 +264,15 @@
   </div>
 </div>
 
+<!-- 6. Estado -->
+<div class="card">
+  <h2>6. Estado del servidor</h2>
+  <div class="estado" role="status"><i class="punto" id="punto"></i><span id="estadoTxt">Sin ID y token conectados</span></div>
+</div>
+
 <!-- 7. Consola -->
 <div class="card">
-  <h2>6. Respuesta de la API / Consola</h2>
+  <h2>7. Respuesta de la API / Consola</h2>
   <div id="console">Listo. Ingresa tu ID y Token y pulsa "Guardar cambios".</div>
 </div>
 
@@ -264,6 +291,28 @@
     <div class="btn-row">
       <button type="button" class="btn-secondary" onclick="answerRestart(false)">Cancelar</button>
       <button type="button" class="btn-purple" onclick="answerRestart(true)">Reiniciar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Perfil -->
+<div class="help-overlay" id="perfilOverlay" onclick="if(event.target===this)togglePerfil(false)">
+  <div class="help-sheet perfil" id="perfil" role="dialog" aria-modal="true" aria-label="Mi perfil">
+    <div class="cab"><div class="avatar" id="pAvatar"></div><div><h2 id="pNombre" style="color:var(--gold)"></h2><small id="pCon"></small></div></div>
+    <div class="fila"><span>Usuario:</span><b id="pUsuario"></b></div>
+    <div class="fila"><span>Plan:</span><b id="pPlan"></b></div>
+    <div class="fila"><span>Cuenta creada en:</span><b id="pFecha"></b></div>
+    <div class="fila"><span>Servidor:</span><b id="pServidor"></b></div>
+    <div id="pGratis">
+      <div class="btn-row" style="flex-wrap:nowrap;align-items:center">
+        <button type="button" style="background:#5865F2;color:#fff" onclick="obtenerPremium()">⭐ Obtener premium</button>
+        <button type="button" class="info-btn" aria-label="Información premium" onclick="const l=document.getElementById('pInfo');l.hidden=!l.hidden">!</button>
+      </div>
+      <ul id="pInfo" hidden><li>Desbloqueas nuevas opciones</li><li>Actualizaciones antes</li><li>Más atención en ajustes y errores</li><li>Perfil dorado</li></ul>
+    </div>
+    <div class="btn-row">
+      <button type="button" class="btn-secondary" onclick="logout()">Cerrar sesión</button>
+      <button type="button" class="btn-secondary" onclick="togglePerfil(false)">Cerrar</button>
     </div>
   </div>
 </div>
@@ -586,14 +635,14 @@
   function saveCreds() {
     localStorage.setItem("nitrado_service_id", document.getElementById("serviceId").value.trim());
     localStorage.setItem("nitrado_api_token", document.getElementById("apiToken").value.trim());
-    log("ID y token guardados en este dispositivo.");
+    log("ID y token guardados en este dispositivo."); verEstado();
   }
   function clearCreds() {
     localStorage.removeItem("nitrado_service_id");
     localStorage.removeItem("nitrado_api_token");
     document.getElementById("serviceId").value = "";
     document.getElementById("apiToken").value = "";
-    log("Credenciales borradas del dispositivo.");
+    log("Credenciales borradas del dispositivo."); verEstado();
   }
   function getCreds() {
     const id = document.getElementById("serviceId").value.trim();
@@ -805,6 +854,7 @@
     log("Reiniciando servidor...");
     try {
       const r = await api("/gameservers/restart", "POST", creds, { message: "Reinicio para aplicar rates", restart_message: "Reinicio para aplicar rates" });
+      if (r.ok) { esperaReinicio = Date.now() + 20000; verEstado(); }
       log(r.ok ? r.data : `HTTP ${r.status}:\n` + (typeof r.data === "string" ? r.data : JSON.stringify(r.data, null, 2)));
     } catch (err) { log(`Error de conexión (posible CORS):\n${err.message}`); }
   }
@@ -836,6 +886,87 @@
   new MutationObserver(updateExtraCount).observe(extrasEl, { childList: true });
   updateExtraCount();
 
+  // ---------- Perfil ----------
+  const DISCORD_URL = ""; // <-- PEGA AQUÍ tu invitación, ej: "https://discord.gg/xxxxxxx"
+  function obtenerPremium() {
+    if (DISCORD_URL) { window.open(DISCORD_URL, "_blank", "noopener"); return; }
+    togglePerfil(false); togglePremium(true);
+  }
+  function pintarAvatar(el, foto, nombre) {
+    el.style.backgroundImage = foto ? `url("${foto}")` : "";
+    el.textContent = foto ? "" : (nombre || "?").charAt(0).toUpperCase();
+  }
+  async function cargarPerfil() {
+    let user = null;
+    try { user = (await window.sbClient.auth.getSession()).data.session.user; } catch (e) {}
+    const meta = user?.user_metadata || {};
+    const usuario = window.perfilUsuario || "";
+    const nombre = meta.custom_claims?.global_name || meta.full_name || usuario;
+    const premium = !!window.isPremium;
+    const poner = (id, v) => document.getElementById(id).textContent = v;
+    poner("pNombre", nombre); poner("pUsuario", usuario);
+    poner("pCon", user ? "Conectado con Discord" : "");
+    poner("pPlan", premium ? "⭐ Premium" : "Gratis");
+    poner("pFecha", user?.created_at ? new Date(user.created_at).toLocaleDateString("es-MX") : "—");
+    const id = document.getElementById("serviceId").value.trim();
+    poner("pServidor", id ? "ID " + id : "—");
+    pintarAvatar(document.getElementById("pAvatar"), meta.avatar_url, nombre);
+    pintarAvatar(document.getElementById("perfilBtn"), meta.avatar_url, nombre);
+    document.getElementById("pGratis").hidden = premium;
+    ["perfil", "perfilBtn"].forEach(i => document.getElementById(i).classList.toggle("premium", premium));
+  }
+  function togglePerfil(open) {
+    if (open) cargarPerfil();
+    document.getElementById("perfilOverlay").classList.toggle("open", open);
+    document.body.style.overflow = open ? "hidden" : "";
+  }
+
+  // ---------- Estado del servidor ----------
+  let esperaReinicio = 0, consultaEstado = 0;
+  function pintarEstado(color, texto) {
+    document.getElementById("punto").style.setProperty("--c", color);
+    const t = document.getElementById("estadoTxt");
+    if (t.dataset.v !== texto) { t.dataset.v = texto; t.textContent = texto; }
+  }
+  async function verEstado() {
+    const id = document.getElementById("serviceId").value.trim();
+    const token = document.getElementById("apiToken").value.trim();
+    const turno = ++consultaEstado;
+    if (!id || !token) return pintarEstado("#8a8f8c", "Sin ID y token conectados");
+    if (Date.now() < esperaReinicio) return pintarEstado("#f2c230", "Reiniciando");
+    try {
+      const r = await api("/gameservers", "GET", { id, token });
+      if (turno !== consultaEstado) return;
+      if (!r.ok) return pintarEstado("#8a8f8c", "No se pudo conectar. Revisa tu ID y token");
+      const st = r.data?.data?.gameserver?.status;
+      if (st === "started") pintarEstado("#3ddc68", "Conectado");
+      else if (["restarting", "stopping", "updating", "gs_installation"].includes(st)) pintarEstado("#f2c230", "Reiniciando");
+      else pintarEstado("#e5483d", "Apagado");
+    } catch (e) { if (turno === consultaEstado) pintarEstado("#8a8f8c", "Sin conexión"); }
+  }
+  window.addEventListener("load", () => {
+    ["serviceId", "apiToken"].forEach(i => document.getElementById(i).addEventListener("change", verEstado));
+    verEstado();
+    setInterval(() => { if (!document.hidden) verEstado(); }, 15000);
+  });
+
+  // ---------- Mismo valor ----------
+  const CLAVES_SUBEN = ["CropGrowthSpeedMultiplier", "HarvestAmountMultiplier", "XPMultiplier", "EggHatchSpeedMultiplier", "BabyMatureSpeedMultiplier", "BabyImprintingSpeedScale"];
+  const CLAVES_INTERVALO = ["ResourcesRespawnPeriodMultiplier", "MatingIntervalMultiplier"];
+  function mismoValor(claves, mensaje) {
+    const v = prompt(mensaje);
+    if (v === null) return;
+    const n = Number(v.trim().replace(",", "."));
+    if (!v.trim() || !(n > 0)) { alert("Escribe un número mayor que 0."); return; }
+    claves.forEach(k => {
+      const i = document.getElementById(k);
+      if (!i) return;
+      i.value = i.max ? Math.min(n, Number(i.max)) : n;
+      i.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    updateCounts();
+  }
+
   // ---------- Ayuda ----------
   function toggleHelp(open) {
     document.getElementById("helpOverlay").classList.toggle("open", open);
@@ -845,7 +976,7 @@
     document.getElementById("premiumOverlay").classList.toggle("open", open);
     document.body.style.overflow = open ? "hidden" : "";
   }
-  document.addEventListener("keydown", e => { if (e.key === "Escape") { toggleHelp(false); togglePremium(false); answerRestart(false); } });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") { toggleHelp(false); togglePremium(false); togglePerfil(false); answerRestart(false); } });
 </script>
 
 <script>
@@ -859,6 +990,7 @@
 
     function unlock(name) {
       try { localStorage.setItem("ark_last_user", name); } catch (e) {}
+      window.perfilUsuario = name; window.sbClient = sb; cargarPerfil(); verEstado();
       lock.classList.add("gone");
       app.classList.remove("locked-hide");
       document.getElementById("logoutBtn").textContent = "Cerrar sesión";
@@ -933,7 +1065,7 @@
 <script>
 // ---------- Idioma (español / inglés) ----------
 (function () {
-  const EXACT = {
+  const EXACT = {"Mi perfil": "My profile", "6. Estado del servidor": "6. Server status", "7. Respuesta de la API / Consola": "7. API response / Console", "Sin ID y token conectados": "No ID and token connected", "Conectado": "Online", "Reiniciando": "Restarting", "Apagado": "Offline", "Sin conexión": "No connection", "No se pudo conectar. Revisa tu ID y token": "Couldn't connect. Check your ID and token", "Conectado con Discord": "Connected with Discord", "Usuario:": "User:", "Cuenta creada en:": "Account created:", "Servidor:": "Server:", "Gratis": "Free", "⭐ Obtener premium": "⭐ Get premium", "Información premium": "Premium info", "Desbloqueas nuevas opciones": "Unlock new options", "Actualizaciones antes": "Earlier updates", "Más atención en ajustes y errores": "Priority help with settings and bugs", "Perfil dorado": "Golden profile", "Cerrar": "Close", "Mismo valor de farmeo": "Same farming value", "Mismo valor de intervalo": "Same interval value", "Valor de farmeo (más alto = aumenta):": "Farming value (higher = more):", "Valor de intervalo (más bajo = más rápido):": "Interval value (lower = faster):", "Escribe un número mayor que 0.": "Enter a number greater than 0.",
     "Acceso al panel":"Panel access","Usuario":"Username","Contraseña":"Password","Ver":"Show","Ocultar":"Hide",
     "Mantener sesión en este dispositivo":"Keep me signed in on this device","Entrar":"Sign in",
     "Enviarme mi acceso":"Send me my access","Entrar con Discord":"Sign in with Discord",
