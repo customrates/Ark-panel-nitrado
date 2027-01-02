@@ -208,6 +208,11 @@
   .x-pila { display:flex; flex-direction:column; width:100%; flex:1 1 100%; grid-column:1/-1; }
   #espContent .field input { margin-bottom:4px; }
   #espContent button.b-gold { margin-top:18px !important; }
+  #espContent select { width:100%; }
+  #espContent small { display:block; color:#9db0a4; margin-top:14px; }
+  #btnRestaurarEsp, #btnEsp { display:block; width:100% !important; min-height:52px; }
+  #btnRestaurarEsp { margin:4px 0 8px !important; }
+  #espContent #btnEsp { margin:0 !important; }
 </style>
 <script>
   // Conexión con Supabase (datos públicos)
@@ -348,6 +353,7 @@
 <!-- Rates especiales -->
 <div class="card">
   <h2>⭐ Rates especiales</h2>
+  <p class="hint">Estos rates no se encuentran en Nitrado: son rates especiales que se envían directamente a tu servidor y se aplican.</p>
   <div id="espLock">
     <button type="button" class="btn-secondary" style="width:100%" onclick="togglePremium(true)">🔒 Abrir rates especiales</button>
   </div>
@@ -355,7 +361,6 @@
   <details class="group">
     <summary>Abrir / cerrar rates especiales</summary>
     <div class="inner">
-    <p class="hint">Estos rates no se encuentran en Nitrado: son rates especiales que se envían directamente a tu servidor y se aplican.</p>
     <div class="field"><label for="esp_TamingSpeedMultiplier">Velocidad de tameo</label><input id="esp_TamingSpeedMultiplier" data-esp="TamingSpeedMultiplier" type="number" step="any" min="0" inputmode="decimal" placeholder="1.0"></div>
     <div class="field"><label for="esp_DinoCharacterFoodDrainMultiplier">Consumo de comida de dinos</label><input id="esp_DinoCharacterFoodDrainMultiplier" data-esp="DinoCharacterFoodDrainMultiplier" type="number" step="any" min="0" inputmode="decimal" placeholder="1.0"></div>
     <div class="field"><label for="esp_SupplyCrateLootQualityMultiplier">Calidad de suministros</label><input id="esp_SupplyCrateLootQualityMultiplier" data-esp="SupplyCrateLootQualityMultiplier" type="number" step="any" min="0" inputmode="decimal" placeholder="1.0"></div>
@@ -363,7 +368,18 @@
     <div class="field"><label for="esp_PlayerCharacterFoodDrainMultiplier">Consumo de comida del jugador</label><input id="esp_PlayerCharacterFoodDrainMultiplier" data-esp="PlayerCharacterFoodDrainMultiplier" type="number" step="any" min="0" inputmode="decimal" placeholder="1.0"></div>
     <div class="field"><label for="esp_MatingSpeedMultiplier">Velocidad de apareamiento</label><input id="esp_MatingSpeedMultiplier" data-esp="MatingSpeedMultiplier" type="number" step="any" min="0" inputmode="decimal" placeholder="1.0"></div>
     <div class="field"><label for="esp_BabyCuddleIntervalMultiplier">Intervalo de mimos</label><input id="esp_BabyCuddleIntervalMultiplier" data-esp="BabyCuddleIntervalMultiplier" type="number" step="any" min="0" inputmode="decimal" placeholder="1.0"></div>
-    <button type="button" class="b-gold" style="width:100%" onclick="aplicarEspeciales()">Aplicar rates especiales</button>
+    <div class="field"><label for="esp_BabyFoodConsumptionSpeedMultiplier">Consumo de comida de crías</label><input id="esp_BabyFoodConsumptionSpeedMultiplier" data-esp="BabyFoodConsumptionSpeedMultiplier" type="number" step="any" min="0" inputmode="decimal" placeholder="1.0"></div>
+    <div class="field"><label for="esp_BabyImprintingStatScaleMultiplier">Bonus de stats por imprint</label><input id="esp_BabyImprintingStatScaleMultiplier" data-esp="BabyImprintingStatScaleMultiplier" type="number" step="any" min="0" inputmode="decimal" placeholder="1.0"></div>
+    <div class="field"><label for="esp_BabyImprintAmountMultiplier">Imprint por cada mimo</label><input id="esp_BabyImprintAmountMultiplier" data-esp="BabyImprintAmountMultiplier" type="number" step="any" min="0" inputmode="decimal" placeholder="1.0"></div>
+    <div class="field"><label for="esp_bLimitTurretsInRange">Limitar torretas por zona</label><select id="esp_bLimitTurretsInRange" data-esp="bLimitTurretsInRange"><option value="">Sin cambiar</option><option>True</option><option>False</option></select></div>
+    <div class="field"><label for="esp_LimitTurretsRange">Radio del límite de torretas</label><input id="esp_LimitTurretsRange" data-esp="LimitTurretsRange" type="number" step="any" min="0" inputmode="decimal" placeholder="1.0"></div>
+    <div class="field"><label for="esp_LimitTurretsNum">Máximo de torretas</label><input id="esp_LimitTurretsNum" data-esp="LimitTurretsNum" type="number" step="any" min="0" inputmode="decimal" placeholder="1.0"></div>
+    <div class="field"><label for="esp_DinoTurretDamageMultiplier">Daño de torretas a dinos</label><input id="esp_DinoTurretDamageMultiplier" data-esp="DinoTurretDamageMultiplier" type="number" step="any" min="0" inputmode="decimal" placeholder="1.0"></div>
+    <div class="field"><label for="esp_MaxStructuresInRange">Máximo de estructuras en zona</label><input id="esp_MaxStructuresInRange" data-esp="MaxStructuresInRange" type="number" step="any" min="0" inputmode="decimal" placeholder="1.0"></div>
+    <div class="field"><label for="esp_OverrideStructurePlatformPrevention">Torretas en plataformas</label><select id="esp_OverrideStructurePlatformPrevention" data-esp="OverrideStructurePlatformPrevention"><option value="">Sin cambiar</option><option>True</option><option>False</option></select></div>
+    <small id="espAviso" aria-live="polite"></small>
+    <button type="button" id="btnRestaurarEsp" class="btn-secondary" onclick="restaurarEspeciales()">↩ Restaurar anterior</button>
+    <button type="button" id="btnEsp" class="b-gold" onclick="aplicarEspeciales()">Aplicar rates especiales</button>
     </div>
   </details>
   </div>
@@ -952,6 +968,7 @@
 
     if (!(await confirmarCambios(config, actuales))) return;
     guardarRespaldo(config, actuales);
+    if (window.isPremium && config.HarvestAmountMultiplier) respaldarEspeciales(actuales);
     const btn = document.getElementById("btnApply");
     btn.disabled = true;
     log(`Enviando ${entries.length} ajustes (uno por uno)...`);
@@ -1337,16 +1354,33 @@
     .map(l => l.trim().split("=")).filter(x => x.length === 2));
   function leerEspeciales(valor) {
     const extra = lineasDe(valor);
-    document.querySelectorAll("[data-esp]").forEach(i => i.value = extra.get(i.dataset.esp) ?? "");
+    document.querySelectorAll("[data-esp]").forEach(i => {
+      const v = extra.get(i.dataset.esp) ?? "";
+      i.value = i.tagName === "SELECT" && v ? (v.toLowerCase() === "true" ? "True" : "False") : v;
+    });
     return String(valor).split(/\r?\n/)[0].trim();
+  }
+  let espExacto = false; // true tras restaurar: se envía justo lo que está escrito
+  const harvestDe = settings => Object.values(settings).map(o => o?.HarvestAmountMultiplier).find(v => v !== undefined);
+  const claveEsp = () => "xEsp:" + document.getElementById("serviceId").value.trim();
+  function respaldarEspeciales(settings) { xGuardar(claveEsp(), [...lineasDe(harvestDe(settings))]); }
+  function restaurarEspeciales() {
+    const antes = xLeer(claveEsp()), aviso = document.getElementById("espAviso");
+    if (!antes) { aviso.textContent = "Todavía no hay respaldo: se crea al aplicar."; return; }
+    const m = new Map(antes);
+    document.querySelectorAll("[data-esp]").forEach(i => i.value = m.get(i.dataset.esp) ?? "");
+    espExacto = true;
+    calcularCrianza();
+    aviso.textContent = 'Valores anteriores listos. Toca "Aplicar rates especiales".';
   }
   // Lo escrito tiene prioridad; lo que ya había en el servidor se conserva
   function valorFarmeo(farm, settings) {
-    const actual = Object.values(settings).map(o => o?.HarvestAmountMultiplier).find(v => v !== undefined);
-    const extra = lineasDe(actual);
+    const extra = lineasDe(espExacto ? "" : harvestDe(settings));
     const validas = [...document.querySelectorAll("[data-esp]")].map(i => i.dataset.esp);
     [...extra.keys()].forEach(k => { if (!validas.includes(k)) extra.delete(k); });
-    document.querySelectorAll("[data-esp]").forEach(i => { if (i.value.trim() !== "") extra.set(i.dataset.esp, formatNum(i.value)); });
+    document.querySelectorAll("[data-esp]").forEach(i => { if (i.value.trim() === "") return;
+      const entero = ["LimitTurretsNum", "MaxStructuresInRange"].includes(i.dataset.esp);
+      extra.set(i.dataset.esp, i.tagName === "SELECT" ? i.value : entero ? String(Math.round(Number(i.value))) : formatNum(i.value)); });
     return [String(Number(farm)), ...[...extra].map(([k, v]) => `${k}=${v}`)].join("\r\n");
   }
   async function enviarEspeciales(creds, valor) {
@@ -1362,12 +1396,16 @@
     const creds = getCreds(); if (!creds) return;
     const farm = document.getElementById("HarvestAmountMultiplier").value.trim();
     if (!(Number(farm) > 0)) return aviso("Escribe primero tu valor de Farmeo.");
-    if (![...document.querySelectorAll("[data-esp]")].some(i => i.value.trim() !== "")) return aviso("Escribe al menos un rate especial.");
+    if (!espExacto && ![...document.querySelectorAll("[data-esp]")].some(i => i.value.trim() !== "")) return aviso("Escribe al menos un rate especial.");
     try {
       const g = await api("/gameservers", "GET", creds);
       if (!g.ok) return log(`No se pudo consultar el servidor (HTTP ${g.status}). No se envió nada.`);
       const valor = valorFarmeo(farm, g.data?.data?.gameserver?.settings || {});
-      const r = await enviarEspeciales(creds, valor);
+      respaldarEspeciales(g.data?.data?.gameserver?.settings || {});
+      // Sin líneas extra es solo Farmeo: va directo a Nitrado
+      const r = valor.includes("=") ? await enviarEspeciales(creds, valor)
+        : await api("/gameservers/settings", "POST", creds, { category: "general", key: "HarvestAmountMultiplier", value: valor });
+      if (r.ok) { espExacto = false; document.getElementById("espAviso").textContent = ""; }
       log(r.ok ? `✔ Enviado a Farmeo:\n${valor}\n\nAhora reinicia el servidor.` : `✘ Error (HTTP ${r.status}): ${r.data}`);
       dialogo({ icono: ICONO_STATS, titulo: r.ok ? "Enviado" : "No se envió", texto: r.ok ? "Reinicia el servidor para aplicarlo." : String(r.data) });
     } catch (err) { log(`Error de conexión:\n${err.message}`); }
