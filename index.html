@@ -198,6 +198,10 @@
   .cr-items { overflow-y:auto; display:flex; flex-direction:column; gap:7px; min-height:0; }
   .cr-items button { flex:0 0 auto; }
   .cr-items button[aria-pressed="true"] { border-color:#E5A93C; background:#2a2415; }
+  .x-box { display:flex; flex-direction:column; gap:8px; margin:12px 0; }
+  .x-box small { color:#9db0a4; }
+  .x-share { width:100%; margin-top:10px; }
+  input.x-mod { border-color:#E5A93C !important; background:#2a2415 !important; }
 </style>
 <script>
   // Conexión con Supabase (datos públicos)
@@ -287,13 +291,20 @@
       <div class="grid" id="grid-main"></div></div>
   </details>
   <div class="btn-row">
-    <button id="btnApply" class="b-gold" onclick="saveSettings()">Guardar cambios</button>
+    <div class="x-box">
+  <button type="button" class="btn-secondary" onclick="restaurarAnterior()">↩ Restaurar anterior</button>
+  <small id="xAviso" aria-live="polite">Lo que cambies se marca en dorado.</small>
+</div>
+<button id="btnApply" class="b-gold" onclick="saveSettings()">Guardar cambios</button>
   </div>
 </div>
 
 <!-- Calculadora de crianza -->
 <div class="card">
   <div class="cr-head"><h2>Calculadora de crianza</h2><button type="button" class="cr-q" aria-label="Cómo se calcula" onclick="crAbrir('crAyuda')">?</button></div>
+  <details class="group">
+    <summary>Abrir / cerrar calculadora</summary>
+    <div class="inner">
   <div id="crRates" class="cr-rates"></div>
   <div id="crChips" class="cr-chips"></div>
   <button type="button" class="cr-hero" onclick="crAbrir('crSelector')">
@@ -301,6 +312,7 @@
     <span class="cr-info"><strong id="crNombre"></strong><small id="crTipo"></small></span>
     <span class="cr-cambiar">Cambiar ▾</span>
   </button>
+  <button type="button" class="btn-secondary x-share" onclick="compartirCrianza()">📋 Compartir crianza</button>
   <div class="cr-grid" aria-live="polite">
     <div class="cr-stat a"><small id=crHatchLabel>Eclosión</small><b id="crHatch"></b><span id="crHatchBase"></span></div>
     <div class="cr-stat b"><small>Maduración</small><b id="crMature"></b><span id="crMatureBase"></span></div>
@@ -308,6 +320,8 @@
     <div class="cr-stat d"><small>Volver a aparear</small><b id="crMate"></b><span id="crMateBase"></span></div>
   </div>
   <p class="hint">Un ejemplo de cómo sería la crianza con los rates que estás aplicando en tu servidor, con el tiempo base de ARK: Survival Evolved.</p>
+    </div>
+  </details>
 </div>
 
 <!-- 3. PerLevelStats -->
@@ -902,6 +916,7 @@
     if (!entries.length) { log("No escribiste ningún valor para enviar."); return; }
 
     if (!(await confirmarCambios(config, actuales))) return;
+    guardarRespaldo(config, actuales);
     const btn = document.getElementById("btnApply");
     btn.disabled = true;
     log(`Enviando ${entries.length} ajustes (uno por uno)...`);
@@ -1240,6 +1255,45 @@
   updateCounts = function () { updateBase(); calcularCrianza(); };
   calcularCrianza();
 
+  // ---------- Respaldo, resaltado, y compartir ----------
+  const xCampos = () => [...document.querySelectorAll(".field input")].filter(i => i.id !== "serviceId" && i.id !== "apiToken");
+  const xLeer = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+  const xGuardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
+  const xAviso = t => document.getElementById("xAviso").textContent = t;
+  const xBase = new Map();
+  function xMarcar() { xCampos().forEach(i => i.classList.toggle("x-mod", i.value !== (xBase.get(i) ?? ""))); }
+  function xFoto() { xCampos().forEach(i => xBase.set(i, i.value)); xMarcar(); }
+  function xPoner(valores) {
+    let n = 0;
+    xCampos().forEach(i => { if (i.id && !i.dataset.stat && valores[i.id] !== undefined) { i.value = valores[i.id]; n++; } });
+    updateCounts();
+    return n;
+  }
+  function guardarRespaldo(config, settings) {
+    const antes = {};
+    Object.keys(config).forEach(k => {
+      const v = k === "XPMultiplier" ? settings.Gameini?.xpmultiplier : settings[keyCat[k]]?.[k];
+      if (v !== undefined && String(v).length < 20) antes[k] = String(v);
+    });
+    if (Object.keys(antes).length) xGuardar("xRespaldo:" + document.getElementById("serviceId").value.trim(), antes);
+  }
+  function restaurarAnterior() {
+    const r = xLeer("xRespaldo:" + document.getElementById("serviceId").value.trim());
+    if (!r) return xAviso("Todavía no hay respaldo: se crea al guardar cambios.");
+    xAviso(`Puse ${xPoner(r)} valores anteriores. Toca "Guardar cambios" para aplicarlos.`);
+  }
+  async function compartirCrianza() {
+    const t = id => document.getElementById(id).textContent;
+    const texto = `🥚 Crianza de ${t("crNombre")}\n${t("crHatchLabel")}: ${t("crHatch")}\nMaduración: ${t("crMature")}\nMimos cada: ${t("crCuddle")}\nVolver a aparear: ${t("crMate")}\n${t("crRates")}`;
+    try { await navigator.clipboard.writeText(texto); dialogo({ icono: ICONO_STATS, titulo: "Copiado", texto: "Pégalo en tu Discord:\n\n" + texto }); }
+    catch (e) { dialogo({ icono: ICONO_STATS, titulo: "Copia el texto", texto }); }
+  }
+  document.addEventListener("input", xMarcar);
+  const xContar = updateCounts;
+  updateCounts = function () { xContar(); xMarcar(); };
+  const xCargar = loadSettings;
+  loadSettings = async function (...a) { const r = await xCargar.apply(this, a); xFoto(); return r; };
+
   // ---------- Ayuda ----------
   function toggleHelp(open) {
     document.getElementById("helpOverlay").classList.toggle("open", open);
@@ -1338,7 +1392,7 @@
 <script>
 // ---------- Idioma (español / inglés) ----------
 (function () {
-  const EXACT = {"🥚 Calculadora de crianza": "🥚 Breeding calculator", "Eclosión": "Hatching", "Maduración": "Maturation", "Volver a aparear": "Mate again", "Un ejemplo de cómo sería la crianza con los rates que estás aplicando en tu servidor, con el tiempo base de ARK: Survival Evolved.": "An example of how breeding would go with the rates you're applying on your server, using ARK: Survival Evolved base times.", "Resumen de cambios": "Change summary", "Guardar": "Save", "Después reinicia el servidor para aplicarlos.": "Then restart the server to apply them.", "Calculadora de crianza": "Breeding calculator", "Criatura": "Creature", "Revisa esto": "Check this", "Entendido": "Got it", "Iguala tus stats": "Even out your stats", "Valor para los 12 stats de este grupo.": "Value for all 12 stats in this group.", "Ej: 2": "E.g. 2", "Escribe un número válido.": "Enter a valid number.", "¿Vaciar todos los campos?": "Clear all fields?", "Se borrará lo que escribiste en esta página.": "What you typed on this page will be erased.", "Vaciar": "Clear", "Crecimiento de cultivos debe estar entre 0.25 y 5.": "Crop growth must be between 0.25 and 5.", "Escribe un valor en Maduración de crías para poder enviar los PerLevelStats.": "Enter a Baby maturation value to send PerLevelStats.", "Escribe Maduración de crías y al menos un stat distinto de 1.0.": "Enter Baby maturation and at least one stat other than 1.0.", "Completa Farmeo, Maduración de crías y al menos un stat distinto de 1.0.": "Fill in Harvesting, Baby maturation and at least one stat other than 1.0.", "Potencia tu farmeo": "Boost your harvesting", "Ajusta tus tiempos": "Tune your timers", "Elige un multiplicador y se aplicará a farmeo, experiencia, crianza y más. Entre más alto, mayor el rate.": "Pick a multiplier and it applies to harvesting, experience, breeding and more. Higher means a higher rate.", "Crecimiento de cultivos llega máximo a 5.": "Crop growth maxes out at 5.", "Con un valor más bajo, los recursos reaparecen y tus criaturas se aparean antes.": "With a lower value, resources respawn and your creatures mate sooner.", "También alarga el día y frena más a los voladores dañados.": "It also makes days longer and slows damaged flyers more.", "Ej: 3": "E.g. 3", "Ej: 0.5": "E.g. 0.5", "Aplicar a todos": "Apply to all", "Escribe un número mayor que 0.": "Enter a number greater than 0.", "Mi perfil": "My profile", "6. Estado del servidor": "6. Server status", "7. Respuesta de la API / Consola": "7. API response / Console", "Sin ID y token conectados": "No ID and token connected", "Conectado": "Online", "Reiniciando": "Restarting", "Apagado": "Offline", "Sin conexión": "No connection", "No se pudo conectar. Revisa tu ID y token": "Couldn't connect. Check your ID and token", "Conectado con Discord": "Connected with Discord", "Usuario:": "User:", "Cuenta creada en:": "Account created:", "Servidor:": "Server:", "Gratis": "Free", "⭐ Obtener premium": "⭐ Get premium", "Información premium": "Premium info", "Desbloqueas nuevas opciones": "Unlock new options", "Actualizaciones antes": "Earlier updates", "Más atención en ajustes y errores": "Priority help with settings and bugs", "Perfil dorado": "Golden profile", "Cerrar": "Close", "Mismo valor de farmeo": "Same farming value", "Mismo valor de intervalo": "Same interval value", "Valor de farmeo (más alto = aumenta):": "Farming value (higher = more):", "Valor de intervalo (más bajo = más rápido):": "Interval value (lower = faster):", "Escribe un número mayor que 0.": "Enter a number greater than 0.",
+  const EXACT = {"Abrir / cerrar calculadora":"Open / close calculator", "🥚 Calculadora de crianza": "🥚 Breeding calculator", "Eclosión": "Hatching", "Maduración": "Maturation", "Volver a aparear": "Mate again", "Un ejemplo de cómo sería la crianza con los rates que estás aplicando en tu servidor, con el tiempo base de ARK: Survival Evolved.": "An example of how breeding would go with the rates you're applying on your server, using ARK: Survival Evolved base times.", "Resumen de cambios": "Change summary", "Guardar": "Save", "Después reinicia el servidor para aplicarlos.": "Then restart the server to apply them.", "Calculadora de crianza": "Breeding calculator", "Criatura": "Creature", "Revisa esto": "Check this", "Entendido": "Got it", "Iguala tus stats": "Even out your stats", "Valor para los 12 stats de este grupo.": "Value for all 12 stats in this group.", "Ej: 2": "E.g. 2", "Escribe un número válido.": "Enter a valid number.", "¿Vaciar todos los campos?": "Clear all fields?", "Se borrará lo que escribiste en esta página.": "What you typed on this page will be erased.", "Vaciar": "Clear", "Crecimiento de cultivos debe estar entre 0.25 y 5.": "Crop growth must be between 0.25 and 5.", "Escribe un valor en Maduración de crías para poder enviar los PerLevelStats.": "Enter a Baby maturation value to send PerLevelStats.", "Escribe Maduración de crías y al menos un stat distinto de 1.0.": "Enter Baby maturation and at least one stat other than 1.0.", "Completa Farmeo, Maduración de crías y al menos un stat distinto de 1.0.": "Fill in Harvesting, Baby maturation and at least one stat other than 1.0.", "Potencia tu farmeo": "Boost your harvesting", "Ajusta tus tiempos": "Tune your timers", "Elige un multiplicador y se aplicará a farmeo, experiencia, crianza y más. Entre más alto, mayor el rate.": "Pick a multiplier and it applies to harvesting, experience, breeding and more. Higher means a higher rate.", "Crecimiento de cultivos llega máximo a 5.": "Crop growth maxes out at 5.", "Con un valor más bajo, los recursos reaparecen y tus criaturas se aparean antes.": "With a lower value, resources respawn and your creatures mate sooner.", "También alarga el día y frena más a los voladores dañados.": "It also makes days longer and slows damaged flyers more.", "Ej: 3": "E.g. 3", "Ej: 0.5": "E.g. 0.5", "Aplicar a todos": "Apply to all", "Escribe un número mayor que 0.": "Enter a number greater than 0.", "Mi perfil": "My profile", "6. Estado del servidor": "6. Server status", "7. Respuesta de la API / Consola": "7. API response / Console", "Sin ID y token conectados": "No ID and token connected", "Conectado": "Online", "Reiniciando": "Restarting", "Apagado": "Offline", "Sin conexión": "No connection", "No se pudo conectar. Revisa tu ID y token": "Couldn't connect. Check your ID and token", "Conectado con Discord": "Connected with Discord", "Usuario:": "User:", "Cuenta creada en:": "Account created:", "Servidor:": "Server:", "Gratis": "Free", "⭐ Obtener premium": "⭐ Get premium", "Información premium": "Premium info", "Desbloqueas nuevas opciones": "Unlock new options", "Actualizaciones antes": "Earlier updates", "Más atención en ajustes y errores": "Priority help with settings and bugs", "Perfil dorado": "Golden profile", "Cerrar": "Close", "Mismo valor de farmeo": "Same farming value", "Mismo valor de intervalo": "Same interval value", "Valor de farmeo (más alto = aumenta):": "Farming value (higher = more):", "Valor de intervalo (más bajo = más rápido):": "Interval value (lower = faster):", "Escribe un número mayor que 0.": "Enter a number greater than 0.",
     "Acceso al panel":"Panel access","Usuario":"Username","Contraseña":"Password","Ver":"Show","Ocultar":"Hide",
     "Mantener sesión en este dispositivo":"Keep me signed in on this device","Entrar":"Sign in",
     "Enviarme mi acceso":"Send me my access","Entrar con Discord":"Sign in with Discord",
