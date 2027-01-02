@@ -206,6 +206,8 @@
   .x-box small:empty { display:none; }
   #btnRestaurar, #btnApply { display:block; width:100% !important; min-height:52px; margin:0 !important; }
   .x-pila { display:flex; flex-direction:column; width:100%; flex:1 1 100%; grid-column:1/-1; }
+  #espContent .field input { margin-bottom:4px; }
+  #espContent button.b-gold { margin-top:18px !important; }
 </style>
 <script>
   // Conexión con Supabase (datos públicos)
@@ -346,9 +348,14 @@
 <!-- Rates especiales -->
 <div class="card">
   <h2>⭐ Rates especiales</h2>
-  <button type="button" id="espLock" class="btn-secondary" style="width:100%" onclick="abrirEspeciales()">🔒 Abrir rates especiales</button>
+  <div id="espLock">
+    <button type="button" class="btn-secondary" style="width:100%" onclick="togglePremium(true)">🔒 Abrir rates especiales</button>
+  </div>
   <div id="espContent" hidden>
-    <p class="hint">Se envían dentro de Farmeo, cada uno en su línea. Los vacíos no se envían.</p>
+  <details class="group">
+    <summary>Abrir / cerrar rates especiales</summary>
+    <div class="inner">
+    <p class="hint">Estos rates no se encuentran en Nitrado: son rates especiales que se envían directamente a tu servidor y se aplican.</p>
     <div class="field"><label for="esp_TamingSpeedMultiplier">Velocidad de tameo</label><input id="esp_TamingSpeedMultiplier" data-esp="TamingSpeedMultiplier" type="number" step="any" min="0" inputmode="decimal" placeholder="1.0"></div>
     <div class="field"><label for="esp_DinoCharacterFoodDrainMultiplier">Consumo de comida de dinos</label><input id="esp_DinoCharacterFoodDrainMultiplier" data-esp="DinoCharacterFoodDrainMultiplier" type="number" step="any" min="0" inputmode="decimal" placeholder="1.0"></div>
     <div class="field"><label for="esp_SupplyCrateLootQualityMultiplier">Calidad de suministros</label><input id="esp_SupplyCrateLootQualityMultiplier" data-esp="SupplyCrateLootQualityMultiplier" type="number" step="any" min="0" inputmode="decimal" placeholder="1.0"></div>
@@ -357,6 +364,8 @@
     <div class="field"><label for="esp_MatingSpeedMultiplier">Velocidad de apareamiento</label><input id="esp_MatingSpeedMultiplier" data-esp="MatingSpeedMultiplier" type="number" step="any" min="0" inputmode="decimal" placeholder="1.0"></div>
     <div class="field"><label for="esp_BabyCuddleIntervalMultiplier">Intervalo de mimos</label><input id="esp_BabyCuddleIntervalMultiplier" data-esp="BabyCuddleIntervalMultiplier" type="number" step="any" min="0" inputmode="decimal" placeholder="1.0"></div>
     <button type="button" class="b-gold" style="width:100%" onclick="aplicarEspeciales()">Aplicar rates especiales</button>
+    </div>
+  </details>
   </div>
 </div>
 
@@ -1324,11 +1333,6 @@
   loadSettings = async function (...a) { const r = await xCargar.apply(this, a); xFoto(); return r; };
 
   // ---------- Rates especiales (premium) ----------
-  function abrirEspeciales() {
-    if (!window.isPremium) return togglePremium(true);
-    document.getElementById("espLock").hidden = true;
-    document.getElementById("espContent").hidden = false;
-  }
   const lineasDe = texto => new Map(String(texto ?? "").split(/\r?\n/).slice(1)
     .map(l => l.trim().split("=")).filter(x => x.length === 2));
   function leerEspeciales(valor) {
@@ -1435,6 +1439,8 @@
         window.isPremium = !!res && res.premium === true;
         document.getElementById("statsContent").hidden = !window.isPremium;
         document.getElementById("statsLock").hidden = window.isPremium;
+        document.getElementById("espContent").hidden = !window.isPremium;
+        document.getElementById("espLock").hidden = window.isPremium;
         passEl.value = ""; errEl.textContent = "";
         unlock(name);
       });
@@ -1467,7 +1473,7 @@
 <script>
 // ---------- Idioma (español / inglés) ----------
 (function () {
-  const EXACT = {"Abrir / cerrar calculadora":"Open / close calculator", "🥚 Calculadora de crianza": "🥚 Breeding calculator", "Eclosión": "Hatching", "Maduración": "Maturation", "Volver a aparear": "Mate again", "Un ejemplo de cómo sería la crianza con los rates que estás aplicando en tu servidor, con el tiempo base de ARK: Survival Evolved.": "An example of how breeding would go with the rates you're applying on your server, using ARK: Survival Evolved base times.", "Resumen de cambios": "Change summary", "Guardar": "Save", "Después reinicia el servidor para aplicarlos.": "Then restart the server to apply them.", "Calculadora de crianza": "Breeding calculator", "Criatura": "Creature", "Revisa esto": "Check this", "Entendido": "Got it", "Iguala tus stats": "Even out your stats", "Valor para los 12 stats de este grupo.": "Value for all 12 stats in this group.", "Ej: 2": "E.g. 2", "Escribe un número válido.": "Enter a valid number.", "¿Vaciar todos los campos?": "Clear all fields?", "Se borrará lo que escribiste en esta página.": "What you typed on this page will be erased.", "Vaciar": "Clear", "Crecimiento de cultivos debe estar entre 0.25 y 5.": "Crop growth must be between 0.25 and 5.", "Escribe un valor en Maduración de crías para poder enviar los PerLevelStats.": "Enter a Baby maturation value to send PerLevelStats.", "Escribe Maduración de crías y al menos un stat distinto de 1.0.": "Enter Baby maturation and at least one stat other than 1.0.", "Completa Farmeo, Maduración de crías y al menos un stat distinto de 1.0.": "Fill in Harvesting, Baby maturation and at least one stat other than 1.0.", "Potencia tu farmeo": "Boost your harvesting", "Ajusta tus tiempos": "Tune your timers", "Elige un multiplicador y se aplicará a farmeo, experiencia, crianza y más. Entre más alto, mayor el rate.": "Pick a multiplier and it applies to harvesting, experience, breeding and more. Higher means a higher rate.", "Crecimiento de cultivos llega máximo a 5.": "Crop growth maxes out at 5.", "Con un valor más bajo, los recursos reaparecen y tus criaturas se aparean antes.": "With a lower value, resources respawn and your creatures mate sooner.", "También alarga el día y frena más a los voladores dañados.": "It also makes days longer and slows damaged flyers more.", "Ej: 3": "E.g. 3", "Ej: 0.5": "E.g. 0.5", "Aplicar a todos": "Apply to all", "Escribe un número mayor que 0.": "Enter a number greater than 0.", "Mi perfil": "My profile", "6. Estado del servidor": "6. Server status", "7. Respuesta de la API / Consola": "7. API response / Console", "Sin ID y token conectados": "No ID and token connected", "Conectado": "Online", "Reiniciando": "Restarting", "Apagado": "Offline", "Sin conexión": "No connection", "No se pudo conectar. Revisa tu ID y token": "Couldn't connect. Check your ID and token", "Conectado con Discord": "Connected with Discord", "Usuario:": "User:", "Cuenta creada en:": "Account created:", "Servidor:": "Server:", "Gratis": "Free", "⭐ Obtener premium": "⭐ Get premium", "Información premium": "Premium info", "Desbloqueas nuevas opciones": "Unlock new options", "Actualizaciones antes": "Earlier updates", "Más atención en ajustes y errores": "Priority help with settings and bugs", "Perfil dorado": "Golden profile", "Cerrar": "Close", "Mismo valor de farmeo": "Same farming value", "Mismo valor de intervalo": "Same interval value", "Valor de farmeo (más alto = aumenta):": "Farming value (higher = more):", "Valor de intervalo (más bajo = más rápido):": "Interval value (lower = faster):", "Escribe un número mayor que 0.": "Enter a number greater than 0.",
+  const EXACT = {"🔒 Abrir rates especiales":"🔒 Open special rates","Abrir / cerrar rates especiales":"Open / close special rates","Aplicar rates especiales":"Apply special rates","Estos rates no se encuentran en Nitrado: son rates especiales que se envían directamente a tu servidor y se aplican.":"These rates aren't found in Nitrado: they are special rates sent directly to your server and applied.", "Abrir / cerrar calculadora":"Open / close calculator", "🥚 Calculadora de crianza": "🥚 Breeding calculator", "Eclosión": "Hatching", "Maduración": "Maturation", "Volver a aparear": "Mate again", "Un ejemplo de cómo sería la crianza con los rates que estás aplicando en tu servidor, con el tiempo base de ARK: Survival Evolved.": "An example of how breeding would go with the rates you're applying on your server, using ARK: Survival Evolved base times.", "Resumen de cambios": "Change summary", "Guardar": "Save", "Después reinicia el servidor para aplicarlos.": "Then restart the server to apply them.", "Calculadora de crianza": "Breeding calculator", "Criatura": "Creature", "Revisa esto": "Check this", "Entendido": "Got it", "Iguala tus stats": "Even out your stats", "Valor para los 12 stats de este grupo.": "Value for all 12 stats in this group.", "Ej: 2": "E.g. 2", "Escribe un número válido.": "Enter a valid number.", "¿Vaciar todos los campos?": "Clear all fields?", "Se borrará lo que escribiste en esta página.": "What you typed on this page will be erased.", "Vaciar": "Clear", "Crecimiento de cultivos debe estar entre 0.25 y 5.": "Crop growth must be between 0.25 and 5.", "Escribe un valor en Maduración de crías para poder enviar los PerLevelStats.": "Enter a Baby maturation value to send PerLevelStats.", "Escribe Maduración de crías y al menos un stat distinto de 1.0.": "Enter Baby maturation and at least one stat other than 1.0.", "Completa Farmeo, Maduración de crías y al menos un stat distinto de 1.0.": "Fill in Harvesting, Baby maturation and at least one stat other than 1.0.", "Potencia tu farmeo": "Boost your harvesting", "Ajusta tus tiempos": "Tune your timers", "Elige un multiplicador y se aplicará a farmeo, experiencia, crianza y más. Entre más alto, mayor el rate.": "Pick a multiplier and it applies to harvesting, experience, breeding and more. Higher means a higher rate.", "Crecimiento de cultivos llega máximo a 5.": "Crop growth maxes out at 5.", "Con un valor más bajo, los recursos reaparecen y tus criaturas se aparean antes.": "With a lower value, resources respawn and your creatures mate sooner.", "También alarga el día y frena más a los voladores dañados.": "It also makes days longer and slows damaged flyers more.", "Ej: 3": "E.g. 3", "Ej: 0.5": "E.g. 0.5", "Aplicar a todos": "Apply to all", "Escribe un número mayor que 0.": "Enter a number greater than 0.", "Mi perfil": "My profile", "6. Estado del servidor": "6. Server status", "7. Respuesta de la API / Consola": "7. API response / Console", "Sin ID y token conectados": "No ID and token connected", "Conectado": "Online", "Reiniciando": "Restarting", "Apagado": "Offline", "Sin conexión": "No connection", "No se pudo conectar. Revisa tu ID y token": "Couldn't connect. Check your ID and token", "Conectado con Discord": "Connected with Discord", "Usuario:": "User:", "Cuenta creada en:": "Account created:", "Servidor:": "Server:", "Gratis": "Free", "⭐ Obtener premium": "⭐ Get premium", "Información premium": "Premium info", "Desbloqueas nuevas opciones": "Unlock new options", "Actualizaciones antes": "Earlier updates", "Más atención en ajustes y errores": "Priority help with settings and bugs", "Perfil dorado": "Golden profile", "Cerrar": "Close", "Mismo valor de farmeo": "Same farming value", "Mismo valor de intervalo": "Same interval value", "Valor de farmeo (más alto = aumenta):": "Farming value (higher = more):", "Valor de intervalo (más bajo = más rápido):": "Interval value (lower = faster):", "Escribe un número mayor que 0.": "Enter a number greater than 0.",
     "Acceso al panel":"Panel access","Usuario":"Username","Contraseña":"Password","Ver":"Show","Ocultar":"Hide",
     "Mantener sesión en este dispositivo":"Keep me signed in on this device","Entrar":"Sign in",
     "Enviarme mi acceso":"Send me my access","Entrar con Discord":"Sign in with Discord",
