@@ -202,6 +202,10 @@
   .x-box small { color:#9db0a4; }
   .x-share { width:100%; margin-top:10px; }
   input.x-mod { border-color:#E5A93C !important; background:#2a2415 !important; }
+  .x-box { margin:12px 0 8px !important; }
+  .x-box small:empty { display:none; }
+  #btnRestaurar, #btnApply { display:block; width:100% !important; min-height:52px; margin:0 !important; }
+  .x-pila { display:flex; flex-direction:column; width:100%; flex:1 1 100%; grid-column:1/-1; }
 </style>
 <script>
   // Conexión con Supabase (datos públicos)
@@ -291,11 +295,13 @@
       <div class="grid" id="grid-main"></div></div>
   </details>
   <div class="btn-row">
-    <div class="x-box">
-  <button type="button" class="btn-secondary" onclick="restaurarAnterior()">↩ Restaurar anterior</button>
-  <small id="xAviso" aria-live="polite">Lo que cambies se marca en dorado.</small>
+    <div class="x-pila">
+<div class="x-box">
+  <small id="xAviso" aria-live="polite"></small>
+  <button type="button" id="btnRestaurar" class="btn-secondary" onclick="restaurarAnterior()">↩ Restaurar anterior</button>
 </div>
 <button id="btnApply" class="b-gold" onclick="saveSettings()">Guardar cambios</button>
+</div>
   </div>
 </div>
 
@@ -334,6 +340,23 @@
   <div id="statsContent" hidden>
   <div id="groups"></div>
   <button type="button" class="b-gold" style="width:100%" onclick="sendLikeShortcut()">Aplicar Stats</button>
+  </div>
+</div>
+
+<!-- Rates especiales -->
+<div class="card">
+  <h2>⭐ Rates especiales</h2>
+  <button type="button" id="espLock" class="btn-secondary" style="width:100%" onclick="abrirEspeciales()">🔒 Abrir rates especiales</button>
+  <div id="espContent" hidden>
+    <p class="hint">Se envían dentro de Farmeo, cada uno en su línea. Los vacíos no se envían.</p>
+    <div class="field"><label for="esp_TamingSpeedMultiplier">Velocidad de tameo</label><input id="esp_TamingSpeedMultiplier" data-esp="TamingSpeedMultiplier" type="number" step="any" min="0" inputmode="decimal" placeholder="1.0"></div>
+    <div class="field"><label for="esp_DinoCharacterFoodDrainMultiplier">Consumo de comida de dinos</label><input id="esp_DinoCharacterFoodDrainMultiplier" data-esp="DinoCharacterFoodDrainMultiplier" type="number" step="any" min="0" inputmode="decimal" placeholder="1.0"></div>
+    <div class="field"><label for="esp_SupplyCrateLootQualityMultiplier">Calidad de suministros</label><input id="esp_SupplyCrateLootQualityMultiplier" data-esp="SupplyCrateLootQualityMultiplier" type="number" step="any" min="0" inputmode="decimal" placeholder="1.0"></div>
+    <div class="field"><label for="esp_FishingLootQualityMultiplier">Calidad de pesca</label><input id="esp_FishingLootQualityMultiplier" data-esp="FishingLootQualityMultiplier" type="number" step="any" min="0" inputmode="decimal" placeholder="1.0"></div>
+    <div class="field"><label for="esp_PlayerCharacterFoodDrainMultiplier">Consumo de comida del jugador</label><input id="esp_PlayerCharacterFoodDrainMultiplier" data-esp="PlayerCharacterFoodDrainMultiplier" type="number" step="any" min="0" inputmode="decimal" placeholder="1.0"></div>
+    <div class="field"><label for="esp_MatingSpeedMultiplier">Velocidad de apareamiento</label><input id="esp_MatingSpeedMultiplier" data-esp="MatingSpeedMultiplier" type="number" step="any" min="0" inputmode="decimal" placeholder="1.0"></div>
+    <div class="field"><label for="esp_BabyCuddleIntervalMultiplier">Intervalo de mimos</label><input id="esp_BabyCuddleIntervalMultiplier" data-esp="BabyCuddleIntervalMultiplier" type="number" step="any" min="0" inputmode="decimal" placeholder="1.0"></div>
+    <button type="button" class="b-gold" style="width:100%" onclick="aplicarEspeciales()">Aplicar rates especiales</button>
   </div>
 </div>
 
@@ -887,6 +910,7 @@
           keyCat[k] = cat;
           if (v !== null && typeof v === "object") return;
           if (k === BASE_KEY) { if (setValue(k, readCombined(v))) loaded++; return; }
+          if (k === "HarvestAmountMultiplier") { if (setValue(k, leerEspeciales(v))) loaded++; return; }
           if (setValue(k, v)) { loaded++; return; }
           if (/password/i.test(k)) return;
           if (HIDDEN_KEYS.includes(k)) return;
@@ -912,6 +936,8 @@
       });
     } catch (err) { log(`Error de conexión:\n${err.message}`); return; }
     const config = collectConfig();
+    if (window.isPremium && config.HarvestAmountMultiplier)
+      config.HarvestAmountMultiplier = valorFarmeo(config.HarvestAmountMultiplier, actuales);
     const entries = Object.entries(config);
     if (!entries.length) { log("No escribiste ningún valor para enviar."); return; }
 
@@ -937,6 +963,8 @@
         }
         const r = key === BASE_KEY && String(value).includes("PerLevelStats")
           ? await enviarStats(creds, value)
+          : key === "HarvestAmountMultiplier" && String(value).includes("=")
+          ? await enviarEspeciales(creds, value)
           : await api("/gameservers/settings", "POST", creds, body);
         if (r.ok) { ok++; log(`✔ [${body.category || body.get("category")}] ${body.key || body.get("key")} = ${body.value || body.get("value")}`, true); }
         else { fails.push(key); log(`✘ [${category}] ${key} (HTTP ${r.status}): ${typeof r.data === "string" ? r.data : (r.data?.message || JSON.stringify(r.data))}`, true); }
@@ -1201,7 +1229,7 @@
     const rate = id => { const n = Number(($cr(id)?.value || "").replace(",", ".")); return n > 0 ? n : 1; };
     const [, nombre, tipo, dieta, icono, fondo, huevo, madurar] = crDino();
     const e = rate("EggHatchSpeedMultiplier"), m = rate("BabyMatureSpeedMultiplier"),
-          c = rate("BabyCuddleIntervalMultiplier"), a = rate("MatingIntervalMultiplier");
+          c = rate("esp_BabyCuddleIntervalMultiplier"), a = rate("MatingIntervalMultiplier");
     const poner = (id, v) => { if ($cr(id).textContent !== v) $cr(id).textContent = v; };
     poner("crNombre", nombre); poner("crTipo", tipo + " · " + dieta); poner("crIcono", icono);
     $cr("crIcono").style.background = fondo;
@@ -1273,7 +1301,8 @@
     const antes = {};
     Object.keys(config).forEach(k => {
       const v = k === "XPMultiplier" ? settings.Gameini?.xpmultiplier : settings[keyCat[k]]?.[k];
-      if (v !== undefined && String(v).length < 20) antes[k] = String(v);
+      const primera = String(v ?? "").split("\n")[0].trim();
+      if (v !== undefined && primera.length < 20) antes[k] = primera;
     });
     if (Object.keys(antes).length) xGuardar("xRespaldo:" + document.getElementById("serviceId").value.trim(), antes);
   }
@@ -1293,6 +1322,52 @@
   updateCounts = function () { xContar(); xMarcar(); };
   const xCargar = loadSettings;
   loadSettings = async function (...a) { const r = await xCargar.apply(this, a); xFoto(); return r; };
+
+  // ---------- Rates especiales (premium) ----------
+  function abrirEspeciales() {
+    if (!window.isPremium) return togglePremium(true);
+    document.getElementById("espLock").hidden = true;
+    document.getElementById("espContent").hidden = false;
+  }
+  const lineasDe = texto => new Map(String(texto ?? "").split(/\r?\n/).slice(1)
+    .map(l => l.trim().split("=")).filter(x => x.length === 2));
+  function leerEspeciales(valor) {
+    const extra = lineasDe(valor);
+    document.querySelectorAll("[data-esp]").forEach(i => i.value = extra.get(i.dataset.esp) ?? "");
+    return String(valor).split(/\r?\n/)[0].trim();
+  }
+  // Lo escrito tiene prioridad; lo que ya había en el servidor se conserva
+  function valorFarmeo(farm, settings) {
+    const actual = Object.values(settings).map(o => o?.HarvestAmountMultiplier).find(v => v !== undefined);
+    const extra = lineasDe(actual);
+    const validas = [...document.querySelectorAll("[data-esp]")].map(i => i.dataset.esp);
+    [...extra.keys()].forEach(k => { if (!validas.includes(k)) extra.delete(k); });
+    document.querySelectorAll("[data-esp]").forEach(i => { if (i.value.trim() !== "") extra.set(i.dataset.esp, formatNum(i.value)); });
+    return [String(Number(farm)), ...[...extra].map(([k, v]) => `${k}=${v}`)].join("\r\n");
+  }
+  async function enviarEspeciales(creds, valor) {
+    const r = await window.sbClient.functions.invoke("acceso",
+      { body: { accion: "especiales", nitrado_id: creds.id, nitrado_token: creds.token, valor } });
+    if (!r.error) return { ok: r.data.ok, status: r.data.status, data: r.data.mensaje };
+    let detalle = null;
+    try { detalle = await r.error.context.json(); } catch (e) {}
+    return { ok: false, status: r.error.context?.status || 0, data: detalle?.error || r.error.message };
+  }
+  async function aplicarEspeciales() {
+    if (!window.isPremium) return togglePremium(true);
+    const creds = getCreds(); if (!creds) return;
+    const farm = document.getElementById("HarvestAmountMultiplier").value.trim();
+    if (!(Number(farm) > 0)) return aviso("Escribe primero tu valor de Farmeo.");
+    if (![...document.querySelectorAll("[data-esp]")].some(i => i.value.trim() !== "")) return aviso("Escribe al menos un rate especial.");
+    try {
+      const g = await api("/gameservers", "GET", creds);
+      if (!g.ok) return log(`No se pudo consultar el servidor (HTTP ${g.status}). No se envió nada.`);
+      const valor = valorFarmeo(farm, g.data?.data?.gameserver?.settings || {});
+      const r = await enviarEspeciales(creds, valor);
+      log(r.ok ? `✔ Enviado a Farmeo:\n${valor}\n\nAhora reinicia el servidor.` : `✘ Error (HTTP ${r.status}): ${r.data}`);
+      dialogo({ icono: ICONO_STATS, titulo: r.ok ? "Enviado" : "No se envió", texto: r.ok ? "Reinicia el servidor para aplicarlo." : String(r.data) });
+    } catch (err) { log(`Error de conexión:\n${err.message}`); }
+  }
 
   // ---------- Ayuda ----------
   function toggleHelp(open) {
