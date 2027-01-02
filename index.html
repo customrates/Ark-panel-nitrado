@@ -167,6 +167,37 @@
   #mvInput[hidden], #mvCancelar[hidden] { display:none; }
   .mv-botones { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:12px; }
   .mv-botones button { min-width:0; padding:14px 8px; border-radius:18px; }
+  .cr-head { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .cr-head h2 { flex:1; }
+  .cr-head button.cr-q { flex:0 0 34px !important; width:34px !important; min-width:34px !important; height:34px !important; min-height:0 !important; margin:0 !important; padding:0 !important; border-radius:50%; border:1px solid #E5A93C; background:rgba(229,169,60,.14); color:#FFD27D; }
+  .cr-rates { font-size:.78rem; color:#FFD27D; text-align:center; border:1px solid rgba(229,169,60,.45); border-radius:999px; padding:5px 10px; margin-bottom:10px; }
+  .cr-chips { display:flex; gap:8px; overflow-x:auto; margin-bottom:10px; }
+  .cr-chips button, .cr-tabs button { flex:0 0 auto; min-width:0; width:auto; padding:8px 12px; border-radius:999px; font-size:.8rem; background:#1A201D; border:1px solid #3A423D; color:#9db0a4; }
+  .cr-chips button[aria-pressed="true"], .cr-tabs button[aria-pressed="true"] { background:#E5A93C; color:#111; border-color:#FFD27D; }
+  button.cr-hero, .cr-items button { display:flex; align-items:center; gap:10px; width:100%; min-width:0; text-align:left; padding:10px; border-radius:14px; background:#181f1b; border:1px solid #3A423D; color:#F1F5F9; }
+  button.cr-hero { border-color:#E5A93C; }
+  .cr-ava { width:46px; height:46px; flex:0 0 46px; display:flex; align-items:center; justify-content:center; border-radius:12px; font-size:1.5rem; }
+  .cr-info { flex:1; min-width:0; display:flex; flex-direction:column; overflow-wrap:anywhere; }
+  .cr-info small { color:#9db0a4; font-weight:400; }
+  .cr-cambiar { color:#FFD27D; font-size:.78rem; }
+  .cr-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px; }
+  .cr-stat { display:flex; flex-direction:column; gap:3px; padding:12px; border-radius:13px; background:#0D100E; border:1px solid #2c332f; border-top:3px solid #E5A93C; }
+  .cr-stat small { color:#9db0a4; font-size:.7rem; text-transform:uppercase; letter-spacing:.05em; }
+  .cr-stat b { font-size:1.02rem; color:#fff; }
+  .cr-stat span { font-size:.72rem; color:#FFD27D; }
+  .cr-stat.b { border-top-color:#34d399; } .cr-stat.b span { color:#34d399; }
+  .cr-stat.c { border-top-color:#38bdf8; } .cr-stat.c span { color:#38bdf8; }
+  .cr-stat.d { border-top-color:#fb923c; } .cr-stat.d span { color:#fb923c; }
+  .cr-modal { display:none; position:fixed; inset:0; z-index:9998; background:rgba(0,0,0,.8); padding:16px; }
+  .cr-modal.open { display:flex; }
+  .cr-box { margin:auto; width:100%; max-width:420px; max-height:100%; display:flex; flex-direction:column; gap:10px; padding:16px; border-radius:20px; background:#12171a; border:1px solid #E5A93C; color:#E2E8F0; }
+  .cr-box h3 { margin:0; color:#FFD27D; }
+  .cr-box p { margin:0; font-size:.88rem; }
+  #crBuscar { width:100%; }
+  .cr-tabs { display:flex; gap:6px; flex-wrap:wrap; }
+  .cr-items { overflow-y:auto; display:flex; flex-direction:column; gap:7px; min-height:0; }
+  .cr-items button { flex:0 0 auto; }
+  .cr-items button[aria-pressed="true"] { border-color:#E5A93C; background:#2a2415; }
 </style>
 <script>
   // Conexión con Supabase (datos públicos)
@@ -262,10 +293,20 @@
 
 <!-- Calculadora de crianza -->
 <div class="card">
-  <h2>Calculadora de crianza</h2>
-  <div class="field"><label for="calcDino">Criatura</label>
-    <select id="calcDino"><option value="6000,415467">Therizinosaurus</option><option value="10587,196078">Argentavis</option><option value="9473,175439">Ankylosaurus</option><option value="9999,185185">Stegosaurus</option><option value="59999,476190">Quetzal</option><option value="17999,333333">Diplodocus</option></select></div>
-  <div id="calcRes" aria-live="polite"></div>
+  <div class="cr-head"><h2>Calculadora de crianza</h2><button type="button" class="cr-q" aria-label="Cómo se calcula" onclick="crAbrir('crAyuda')">?</button></div>
+  <div id="crRates" class="cr-rates"></div>
+  <div id="crChips" class="cr-chips"></div>
+  <button type="button" class="cr-hero" onclick="crAbrir('crSelector')">
+    <span id="crIcono" class="cr-ava" aria-hidden="true"></span>
+    <span class="cr-info"><strong id="crNombre"></strong><small id="crTipo"></small></span>
+    <span class="cr-cambiar">Cambiar ▾</span>
+  </button>
+  <div class="cr-grid" aria-live="polite">
+    <div class="cr-stat a"><small id=crHatchLabel>Eclosión</small><b id="crHatch"></b><span id="crHatchBase"></span></div>
+    <div class="cr-stat b"><small>Maduración</small><b id="crMature"></b><span id="crMatureBase"></span></div>
+    <div class="cr-stat c"><small>Mimos / Imprint</small><b id="crCuddle"></b><span id="crCuddleBase"></span></div>
+    <div class="cr-stat d"><small>Volver a aparear</small><b id="crMate"></b><span id="crMateBase"></span></div>
+  </div>
   <p class="hint">Un ejemplo de cómo sería la crianza con los rates que estás aplicando en tu servidor, con el tiempo base de ARK: Survival Evolved.</p>
 </div>
 
@@ -461,6 +502,29 @@
 
 </div><!-- /app -->
 
+<div id="crSelector" class="cr-modal" onclick="if(event.target===this) crCerrar()">
+  <div class="cr-box" role="dialog" aria-modal="true" aria-label="Elegir criatura">
+    <div class="cr-head"><h3>Elegir criatura</h3><small id="crTotal"></small></div>
+    <input id="crBuscar" type="search" placeholder="Buscar dino..." aria-label="Buscar dino" oninput="crLista()">
+    <div class="cr-tabs">
+      <button type="button" data-f="" aria-pressed="true">Todos</button>
+      <button type="button" data-f="Huevo" aria-pressed="false">🥚 Huevo</button>
+      <button type="button" data-f="Gestación" aria-pressed="false">🤰 Gestación</button>
+    </div>
+    <div id="crItems" class="cr-items"></div>
+    <button type="button" class="btn-secondary" onclick="crCerrar()">Cerrar</button>
+  </div>
+</div>
+<div id="crAyuda" class="cr-modal" onclick="if(event.target===this) crCerrar()">
+  <div class="cr-box" role="dialog" aria-modal="true" aria-label="Cómo se calculan">
+    <h3>¿Cómo se calculan?</h3>
+    <p><b>Eclosión o gestación:</b> tiempo base dividido entre el rate de eclosión.</p>
+    <p><b>Maduración:</b> tiempo base dividido entre el rate de maduración.</p>
+    <p><b>Mimos:</b> 8 h multiplicadas por el intervalo de cuidados (vacío = 1).</p>
+    <p><b>Volver a aparear:</b> de 18 h a 48 h multiplicadas por el intervalo de apareamiento.</p>
+    <button type="button" class="b-gold" onclick="crCerrar()">Entendido</button>
+  </div>
+</div>
 <div id="mvOverlay" onclick="if(event.target===this) cerrarMismoValor()">
   <div class="mv-card" role="dialog" aria-modal="true" aria-labelledby="mvTitulo">
     <svg id="mvIcono" viewBox="0 0 24 24" aria-hidden="true"></svg>
@@ -1108,17 +1172,70 @@
   document.addEventListener("keydown", e => { if (e.key === "Escape" && mv("mvOverlay").classList.contains("open")) cerrarMismoValor(); });
 
   // ---------- Calculadora de crianza ----------
-  function calcularCrianza() {
-    const rate = id => { const n = Number((document.getElementById(id)?.value || "").replace(",", ".")); return n > 0 ? n : 1; };
-    const t = seg => { const m = Math.max(1, Math.round(seg / 60)); const d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60);
-      return [d && d + " d", h && h + " h", m % 60 && m % 60 + " min"].filter(Boolean).join(" "); };
-    const [huevo, madurar] = document.getElementById("calcDino").value.split(",").map(Number);
-    const ap = rate("MatingIntervalMultiplier");
-    document.getElementById("calcRes").textContent =
-      `Eclosión: ${t(huevo / rate("EggHatchSpeedMultiplier"))}\nMaduración: ${t(madurar / rate("BabyMatureSpeedMultiplier"))}\nVolver a aparear: ${t(64800 * ap)} a ${t(172800 * ap)}`;
+  const CR = [["theri","Therizinosaurus","Huevo","Herbívoro","🦖","linear-gradient(135deg,#2e4a2b,#182616)",6000,415467],["argy","Argentavis","Huevo","Carnívoro","🦅","linear-gradient(135deg,#4f3622,#24170e)",10587,196078],["rex","Rex","Huevo","Carnívoro","🦖","linear-gradient(135deg,#5a1f1f,#260d0d)",17999,333333],["giga","Giganotosaurus","Huevo","Carnívoro","🐊","linear-gradient(135deg,#3b1d2e,#180b12)",180000,871200],["spino","Spinosaurus","Huevo","Carnívoro","🦖","linear-gradient(135deg,#1d4e4f,#0d2526)",13800,255600],["quetzal","Quetzal","Huevo","Carnívoro","🦅","linear-gradient(135deg,#2a3b5c,#141d2e)",59999,476190],["anky","Ankylosaurus","Huevo","Herbívoro","🐢","linear-gradient(135deg,#4d3d22,#241c10)",9473,175439],["stego","Stegosaurus","Huevo","Herbívoro","🦕","linear-gradient(135deg,#324b2e,#182416)",9999,185185],["trike","Triceratops","Huevo","Herbívoro","🦏","linear-gradient(135deg,#4a3324,#211710)",9000,165600],["ptera","Pteranodon","Huevo","Carnívoro","🦅","linear-gradient(135deg,#254259,#12212c)",6000,133200],["tapejara","Tapejara","Huevo","Carnívoro","🦜","linear-gradient(135deg,#1d4757,#0f232b)",6000,194400],["griffin","Royal Griffin","Huevo","Carnívoro","🦁","linear-gradient(135deg,#5e461d,#2b200d)",14400,223200],["bronto","Brontosaurus","Huevo","Herbívoro","🦕","linear-gradient(135deg,#2d4a3a,#15241c)",18000,331200],["diplo","Diplodocus","Huevo","Herbívoro","🦕","linear-gradient(135deg,#3b4528,#1c2113)",17999,333333],["allo","Allosaurus","Huevo","Carnívoro","🦖","linear-gradient(135deg,#522823,#24110f)",6000,165600],["carno","Carnotaurus","Huevo","Carnívoro","🦖","linear-gradient(135deg,#54251f,#24100d)",6000,165600],["raptor","Raptor","Huevo","Carnívoro","🦎","linear-gradient(135deg,#394726,#1a2111)",7200,133200],["bary","Baryonyx","Huevo","Piscívoro","🐊","linear-gradient(135deg,#20473d,#0f211c)",7200,165600],["sarco","Sarco","Huevo","Carnívoro","🐊","linear-gradient(135deg,#27422e,#121f15)",9000,165600],["iguanodon","Iguanodon","Huevo","Herbívoro","🦕","linear-gradient(135deg,#3f4d2d,#1d2415)",5400,165600],["pachy","Pachy","Huevo","Herbívoro","🦕","linear-gradient(135deg,#4d3b2b,#241b14)",5400,93600],["para","Parasaur","Huevo","Herbívoro","🦕","linear-gradient(135deg,#2c4738,#14211a)",5400,93600],["dodo","Dodo","Huevo","Herbívoro","🦤","linear-gradient(135deg,#473f33,#211d17)",3000,55200],["dilopho","Dilophosaur","Huevo","Carnívoro","🦎","linear-gradient(135deg,#324a2b,#172114)",4200,75600],["compy","Compy","Huevo","Carnívoro","🦎","linear-gradient(135deg,#3b4a26,#1b2111)",3000,97200],["carbonemys","Carbonemys","Huevo","Herbívoro","🐢","linear-gradient(135deg,#2d4533,#152118)",4800,82800],["kairuku","Kairuku","Huevo","Piscívoro","🐧","linear-gradient(135deg,#2b3d4f,#141d26)",5400,97200],["moschops","Moschops","Huevo","Omnívoro","🦎","linear-gradient(135deg,#4a3e28,#211b12)",9600,172800],["oviraptor","Oviraptor","Huevo","Carnívoro","🦖","linear-gradient(135deg,#4d2e2b,#241514)",4200,75600],["pachyrhino","Pachyrhinosaurus","Huevo","Herbívoro","🦏","linear-gradient(135deg,#4a3926,#211911)",9000,165600],["pelagornis","Pelagornis","Huevo","Piscívoro","🕊️","linear-gradient(135deg,#273f4d,#121d24)",6000,133200],["terrorbird","Terror Bird","Huevo","Carnívoro","🐦","linear-gradient(135deg,#4d3326,#241812)",7200,165600],["troodon","Troodon","Huevo","Carnívoro","🦎","linear-gradient(135deg,#333b2b,#171c14)",4200,75600],["galli","Gallimimus","Huevo","Herbívoro","🐦","linear-gradient(135deg,#4a3b2a,#211a12)",5400,97200],["dimorph","Dimorphodon","Huevo","Carnívoro","🦇","linear-gradient(135deg,#3b2e3d,#1c151d)",4800,90000],["dimetrodon","Dimetrodon","Huevo","Carnívoro","🦎","linear-gradient(135deg,#4a2e22,#21150f)",9000,165600],["pulmono","Pulmonoscorpius","Huevo","Carnívoro","🦂","linear-gradient(135deg,#3d2626,#1c1111)",6000,133200],["araneo","Araneo","Huevo","Carnívoro","🕷️","linear-gradient(135deg,#2e2636,#15111a)",6000,133200],["arthro","Arthropluera","Huevo","Carnívoro","🐛","linear-gradient(135deg,#362e20,#1a160f)",6000,133200],["megalania","Megalania","Huevo","Carnívoro","🦎","linear-gradient(135deg,#3b3022,#1c1710)",7200,165600],["archaeopteryx","Archaeopteryx","Huevo","Insectívoro","🐦","linear-gradient(135deg,#36422b,#191f14)",6000,97200],["direwolf","Direwolf","Gestación","Carnívoro","🐺","linear-gradient(135deg,#333b47,#171b21)",14400,172800],["saber","Sabertooth","Gestación","Carnívoro","🐯","linear-gradient(135deg,#523820,#261a0f)",14400,172800],["direbear","Dire Bear","Gestación","Omnívoro","🐻","linear-gradient(135deg,#473322,#21170f)",14400,165600],["doed","Doedicurus","Gestación","Herbívoro","🦔","linear-gradient(135deg,#423a2c,#1f1b14)",18000,205200],["mammoth","Mammoth","Gestación","Herbívoro","🦣","linear-gradient(135deg,#4a3222,#21160f)",28800,295200],["woollyrhino","Woolly Rhino","Gestación","Herbívoro","🦏","linear-gradient(135deg,#3d3630,#1c1916)",14400,165600],["megatherium","Megatherium","Gestación","Omnívoro","🦥","linear-gradient(135deg,#423328,#1f1813)",28800,331200],["megaloceros","Megaloceros","Gestación","Herbívoro","🦌","linear-gradient(135deg,#473a29,#211b13)",21600,223200],["equus","Equus","Gestación","Herbívoro","🐴","linear-gradient(135deg,#4a3b2c,#211a14)",46800,194400],["castoroides","Castoroides","Gestación","Herbívoro","🦫","linear-gradient(135deg,#473222,#211710)",28800,223200],["beelzebufo","Beelzebufo","Gestación","Carnívoro","🐸","linear-gradient(135deg,#2a4728,#142113)",18000,133200],["chalico","Chalicotherium","Gestación","Herbívoro","🐴","linear-gradient(135deg,#47392e,#211a15)",28800,295200],["daeodon","Daeodon","Gestación","Carnívoro","🐗","linear-gradient(135deg,#4a2e28,#211512)",28800,172800],["gigantopithecus","Gigantopithecus","Gestación","Herbívoro","🦍","linear-gradient(135deg,#3d3028,#1c1612)",22800,277200],["lystro","Lystrosaurus","Huevo","Herbívoro","🦎","linear-gradient(135deg,#3b4530,#1b2116)",3000,55200],["mesopithecus","Mesopithecus","Gestación","Herbívoro","🐒","linear-gradient(135deg,#4a3b2a,#211a12)",9000,111600],["otter","Otter","Gestación","Piscívoro","🦦","linear-gradient(135deg,#3b3328,#1c1813)",28800,75600],["phiomia","Phiomia","Gestación","Herbívoro","🐗","linear-gradient(135deg,#453a2e,#201b15)",57600,172800],["procoptodon","Procoptodon","Gestación","Herbívoro","🦘","linear-gradient(135deg,#4d3d2c,#241c14)",14400,165600],["purlovia","Purlovia","Gestación","Carnívoro","🦡","linear-gradient(135deg,#423328,#1f1813)",14400,172800],["mosa","Mosasaurus","Gestación","Carnívoro","🐋","linear-gradient(135deg,#1d3d54,#0d1d29)",28800,1008000],["megalodon","Megalodon","Gestación","Carnívoro","🦈","linear-gradient(135deg,#1e3c4f,#0e1c26)",28800,331200],["plesio","Plesiosaur","Gestación","Carnívoro","🦕","linear-gradient(135deg,#1e4552,#0e2026)",28800,666000],["basilo","Basilosaurus","Gestación","Carnívoro","🐳","linear-gradient(135deg,#254252,#111f26)",28800,666000],["ichthy","Ichthyosaurus","Gestación","Carnívoro","🐬","linear-gradient(135deg,#1d4a57,#0d2229)",28800,165600],["dunkle","Dunkleosteus","Gestación","Carnívoro","🐟","linear-gradient(135deg,#2e3b47,#151b21)",28800,331200],["manta","Manta","Gestación","Carnívoro","🐠","linear-gradient(135deg,#1d3d47,#0d1c21)",14400,133200],["angelfish","Anglerfish","Huevo","Carnívoro","🐡","linear-gradient(135deg,#1e334a,#0e1824)",18000,133200],["electrophorus","Electrophorus","Huevo","Carnívoro","🐍","linear-gradient(135deg,#22404f,#101e26)",18000,165600],["diplocaulus","Diplocaulus","Huevo","Carnívoro","🦎","linear-gradient(135deg,#2a453b,#14211c)",18000,133200],["jerboa","Jerboa","Gestación","Herbívoro","🐭","linear-gradient(135deg,#4f422e,#241e15)",9000,111600]];
+  let crId = "theri", crFiltro = "";
+  try { crId = localStorage.getItem("crDino") || crId; } catch (e) {}
+  const $cr = id => document.getElementById(id);
+  const crDino = () => CR.find(c => c[0] === crId) || CR[0];
+  function crTiempo(seg) {
+    if (seg < 60) return Math.max(1, Math.round(seg)) + " s";
+    const m = Math.round(seg / 60), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60);
+    return [d && d + " d", h && h + " h", m % 60 && m % 60 + " min"].filter(Boolean).join(" ");
   }
+  function calcularCrianza() {
+    const rate = id => { const n = Number(($cr(id)?.value || "").replace(",", ".")); return n > 0 ? n : 1; };
+    const [, nombre, tipo, dieta, icono, fondo, huevo, madurar] = crDino();
+    const e = rate("EggHatchSpeedMultiplier"), m = rate("BabyMatureSpeedMultiplier"),
+          c = rate("BabyCuddleIntervalMultiplier"), a = rate("MatingIntervalMultiplier");
+    const poner = (id, v) => { if ($cr(id).textContent !== v) $cr(id).textContent = v; };
+    poner("crNombre", nombre); poner("crTipo", tipo + " · " + dieta); poner("crIcono", icono);
+    $cr("crIcono").style.background = fondo;
+    poner("crHatchLabel", tipo === "Huevo" ? "Eclosión" : "Gestación");
+    poner("crHatch", crTiempo(huevo / e)); poner("crHatchBase", "Base: " + crTiempo(huevo));
+    poner("crMature", crTiempo(madurar / m)); poner("crMatureBase", "Base: " + crTiempo(madurar));
+    poner("crCuddle", crTiempo(28800 * c)); poner("crCuddleBase", "Cada cuidado");
+    poner("crMate", crTiempo(64800 * a) + " a " + crTiempo(172800 * a)); poner("crMateBase", "Rango ARK");
+    poner("crRates", `Eclosión ×${e} · Maduración ×${m} · Apareamiento ×${a}`);
+    document.querySelectorAll("#crChips button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.id === crId)));
+  }
+  function crElegir(id) {
+    crId = id;
+    try { localStorage.setItem("crDino", id); } catch (e) {}
+    calcularCrianza(); crCerrar();
+  }
+  function crLista() {
+    const q = $cr("crBuscar").value.trim().toLowerCase();
+    const lista = CR.filter(c => c[1].toLowerCase().includes(q) && (!crFiltro || c[2] === crFiltro));
+    $cr("crTotal").textContent = lista.length + " dinos";
+    $cr("crItems").replaceChildren(...lista.map(c => {
+      const b = document.createElement("button");
+      b.type = "button"; b.setAttribute("aria-pressed", String(c[0] === crId));
+      b.innerHTML = `<span class="cr-ava" style="background:${c[5]}">${c[4]}</span><span class="cr-info"><strong>${c[1]}</strong><small>${c[2]} · ${c[3]}</small></span>`;
+      b.onclick = () => crElegir(c[0]);
+      return b;
+    }));
+  }
+  function crAbrir(id) {
+    if (id === "crSelector") { $cr("crBuscar").value = ""; crLista(); }
+    $cr(id).classList.add("open");
+    document.body.style.overflow = "hidden";
+  }
+  function crCerrar() {
+    document.querySelectorAll(".cr-modal").forEach(x => x.classList.remove("open"));
+    document.body.style.overflow = "";
+  }
+  document.querySelectorAll(".cr-tabs button").forEach(b => b.onclick = () => {
+    crFiltro = b.dataset.f;
+    document.querySelectorAll(".cr-tabs button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    crLista();
+  });
+  $cr("crChips").replaceChildren(...["theri", "rex", "argy", "quetzal"].map(id => {
+    const c = CR.find(x => x[0] === id), b = document.createElement("button");
+    b.type = "button"; b.dataset.id = id; b.textContent = c[4] + " " + c[1]; b.onclick = () => crElegir(id);
+    return b;
+  }));
+  document.addEventListener("keydown", e => { if (e.key === "Escape") crCerrar(); });
   document.addEventListener("input", calcularCrianza);
-  document.addEventListener("change", calcularCrianza);
   const updateBase = updateCounts;
   updateCounts = function () { updateBase(); calcularCrianza(); };
   calcularCrianza();
